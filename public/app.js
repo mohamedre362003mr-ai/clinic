@@ -64,7 +64,11 @@ function carouselInit() {
     dots.className = 'car-dots'; dots.setAttribute('aria-hidden', 'true');
     wrap.appendChild(dots);
     const items = () => [...track.children];
-    const step = () => { const it = items()[0]; return it ? it.getBoundingClientRect().width + 14 : track.clientWidth * .85; };
+    const step = () => {
+      const it = items();
+      if (it.length > 1) { const d = Math.abs(it[1].offsetLeft - it[0].offsetLeft); if (d > 0) return d; }
+      return it[0] ? it[0].getBoundingClientRect().width + 14 : track.clientWidth * .85;
+    };
     const update = () => {
       const max = track.scrollWidth - track.clientWidth;
       const x = Math.abs(track.scrollLeft);
@@ -90,13 +94,18 @@ function waFloatGuard() {
   const booking = document.getElementById('booking');
   const sync = () => {
     const modalOpen = $$('.modal').some((m) => !m.classList.contains('hidden'));
-    document.body.classList.toggle('hide-wa', modalOpen || document.body.dataset.bookingInView === '1');
+    document.body.classList.toggle('hide-wa', modalOpen || document.body.dataset.bookingInView === '1' || document.body.dataset.footerInView === '1');
   };
-  if (booking && 'IntersectionObserver' in window) {
-    new IntersectionObserver((es) => es.forEach((e) => {
-      document.body.dataset.bookingInView = e.isIntersecting ? '1' : '';
-      sync();
-    }), { threshold: .08 }).observe(booking);
+  if ('IntersectionObserver' in window) {
+    const watch = (el, key) => {
+      if (!el) return;
+      new IntersectionObserver((es) => es.forEach((e) => {
+        document.body.dataset[key] = e.isIntersecting ? '1' : '';
+        sync();
+      }), { threshold: .08 }).observe(el);
+    };
+    watch(booking, 'bookingInView');
+    watch(document.querySelector('.footer'), 'footerInView');
   }
   $$('.modal').forEach((m) => new MutationObserver(sync).observe(m, { attributes: true, attributeFilter: ['class'] }));
   sync();
@@ -310,7 +319,15 @@ function testiInit() {
   $('#testiPrev').addEventListener('click', () => testiGo(testiIdx - 1));
   $$('#testiDots span').forEach((d) => d.addEventListener('click', () => testiGo(+d.dataset.i)));
   clearInterval(testiTimer);
-  testiTimer = setInterval(() => testiGo(testiIdx + 1), 6000);
+  /* Auto-advance only while the slider is actually on screen and the tab is
+     visible, so it never churns layout/paint while the user is elsewhere
+     (e.g. reading the footer at the very bottom). */
+  let testiVisible = false;
+  const tw = document.querySelector('.testi-wrap');
+  if (tw && 'IntersectionObserver' in window) {
+    new IntersectionObserver((es) => es.forEach((e) => { testiVisible = e.isIntersecting; }), { threshold: .25 }).observe(tw);
+  } else testiVisible = true;
+  testiTimer = setInterval(() => { if (testiVisible && !document.hidden) testiGo(testiIdx + 1); }, 6000);
 }
 
 
@@ -480,6 +497,20 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleWaPopup(false); });
 
+/* Smooth scrolling only for in-page anchor links. Page-wide
+   scroll-behavior:smooth made every programmatic/anchoring adjustment
+   animate across the whole page, which felt like being yanked back up
+   after reaching the bottom. */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1);
+  const target = id && document.getElementById(id);
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  history.replaceState(null, '', '#' + id);
+});
 window.addEventListener('scroll', () => $('#header').classList.toggle('scrolled', scrollY > 30), { passive: true });
 $('#burger').addEventListener('click', () => $('#nav').classList.toggle('open'));
 $$('#nav a').forEach((a) => a.addEventListener('click', () => $('#nav').classList.remove('open')));

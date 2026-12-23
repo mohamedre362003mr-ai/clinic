@@ -683,3 +683,112 @@ body.hide-wa .wa-float,body.hide-wa .wa-popup{opacity:0!important;visibility:hid
 .carousel-wrap{min-width:0;max-width:100%}
 [data-carousel]{max-width:100%}
 .split>*,.booking-grid>*,.contact-grid>*{min-width:0}
+
+/* ===== Fix round: arrows fully outside cards, no bottom jump, compact mobile footer =====
+   1) Arrows keep their exact look but live in a reserved side gutter:
+      the wrap extends to the screen edges and pads 44px each side, so the
+      38px button + 6px gap never touch the track or any card/text.
+   2) Bottom jump cause: dynamic grids were empty until /api/public/bootstrap
+      arrived, growing the page ~3000px (mobile) / ~3673px (desktop) at once;
+      anyone already at the footer got yanked by scroll anchoring. Reserve the
+      rendered heights up front (measured per breakpoint) + skeleton tint, and
+      stop animating programmatic/anchor scrolls page-wide (smooth only via JS
+      for in-page links), so reaching the end never bounces back. */
+html{scroll-behavior:auto}
+#servicesGrid{min-height:1081px}
+#doctorsGrid{min-height:635px}
+#offersGrid{min-height:300px}
+#galleryGrid{min-height:300px}
+#testiTrack{min-height:341px}
+#faqList{min-height:431px}
+#serviceChips{min-height:247px}
+#doctorPick{min-height:197px}
+#footerServices{min-height:213px}
+@media (max-width:1400px){#serviceChips{min-height:311px}}
+@media (max-width:1100px){
+  #servicesGrid{min-height:1404px}#doctorsGrid{min-height:1293px}
+  #offersGrid{min-height:387px}#galleryGrid{min-height:622px}
+  #serviceChips{min-height:311px}#doctorPick{min-height:170px}
+}
+@media (max-width:900px){
+  #servicesGrid{min-height:1754px}#doctorsGrid{min-height:1218px}
+  #offersGrid{min-height:624px}#serviceChips{min-height:247px}#doctorPick{min-height:119px}
+}
+@media (max-width:760px){
+  #servicesGrid{min-height:357px}#doctorsGrid{min-height:605px}
+  #offersGrid{min-height:407px}#galleryGrid{min-height:320px}
+  #testiTrack{min-height:388px}#serviceChips{min-height:86px}#doctorPick{min-height:102px}
+}
+@media (max-width:400px){
+  #servicesGrid{min-height:384px}#doctorsGrid{min-height:631px}#offersGrid{min-height:408px}
+}
+#servicesGrid:empty,#doctorsGrid:empty,#offersGrid:empty,#galleryGrid:empty,
+#testiTrack:empty,#faqList:empty,#serviceChips:empty,#doctorPick:empty{
+  background:linear-gradient(100deg,rgba(14,124,134,.05) 40%,rgba(14,124,134,.12) 50%,rgba(14,124,134,.05) 60%);
+  background-size:200% 100%;border-radius:24px;animation:skel 1.4s ease-in-out infinite}
+@keyframes skel{from{background-position:120% 0}to{background-position:-80% 0}}
+@media (prefers-reduced-motion:reduce){#servicesGrid:empty,#doctorsGrid:empty,#offersGrid:empty,#galleryGrid:empty,#testiTrack:empty,#faqList:empty,#serviceChips:empty,#doctorPick:empty{animation:none}}
+
+/* Footer quick actions: mobile only, desktop footer unchanged */
+.footer-quick{display:none}
+@media (max-width:620px){
+  .footer{padding:34px 0 0}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:20px 16px;padding-bottom:20px}
+  .footer-brand{grid-column:1/-1;text-align:center}
+  .footer-brand .brand{justify-content:center}
+  .footer-brand p{margin:10px auto 0;max-width:310px;font-size:.93rem;line-height:1.7}
+  .footer-quick{display:block;grid-column:1/-1}
+  .footer-quick-btns{display:flex;gap:8px}
+  .footer-quick-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:11px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.07);color:#fff;font-weight:800;font-size:.9rem;white-space:nowrap}
+  .footer-quick-btn.is-wa{background:#0C7A40;border-color:transparent}
+  .footer-quick-btn.is-call{background:linear-gradient(135deg,#0A5E6E,#0E7C86);border-color:transparent}
+  .footer-quick-meta{margin-top:10px;text-align:center;font-size:.85rem;color:#9FC4C0}
+  .footer-contact{display:none}
+  .footer h4{margin-bottom:9px;font-size:1rem}
+  .footer ul{gap:6px;font-size:.93rem}
+  #footerServices{min-height:186px}
+  .footer-bottom{padding:13px 0 16px;font-size:.83rem}
+}
+
+@media (max-width:760px){
+  .carousel-wrap{width:calc(100% + 8vw);max-width:none;margin-inline:-4vw;padding-inline:44px}
+  .booking-card .carousel-wrap{width:calc(100% + 26px);margin-inline:-13px}
+  .car-prev{inset-inline-start:0}
+  .car-next{inset-inline-end:0}
+  .car-btn{top:calc((100% - 10px)/2)}
+  .services-grid>*,.gallery-grid>*,.steps-grid>*{flex-basis:92%}
+  .offers-grid>*,.banner-grid>*{flex-basis:93%}
+  .doctors-grid>*{flex-basis:90%}
+  .feature-list>li{flex-basis:92%}
+  .chip-grid>.chip{flex-basis:70%}
+  .doctor-pick>.doc-pick{flex-basis:86%}
+  /* Testimonials: same gutter treatment, arrows outside the card */
+  .testi-wrap{width:calc(100% + 8vw);max-width:none;margin-inline:-4vw;padding-inline:44px}
+  .testi-card{padding:28px 20px}
+  #testiPrev{inset-inline-start:0}
+  #testiNext{inset-inline-end:0}
+  .testi-nav button{top:calc((100% - 58px)/2)}
+}
+section[id]{scroll-margin-top:82px}
+/* Reserve the last dynamic bits too: day chips, carousel/testimonial dots */
+#dayChips{min-height:63px}
+@media (max-width:760px){.car-dots{min-height:9px}}
+@media (max-width:400px){
+  #doctorsGrid{min-height:645px}#offersGrid{min-height:436px}
+  #testiTrack{min-height:416px}#serviceChips{min-height:101px}#slots{min-height:56px}
+}
+#faqList{min-height:444px}
+@media (max-width:760px){.car-dots{height:20px;align-items:center;margin-top:0}}
+.testi-dots{min-height:20px;align-items:center}
+@media (max-width:760px){.carousel-wrap.car-static .car-dots{display:flex;visibility:hidden}}
+@media (max-width:760px){
+  .car-prev,#testiPrev{inset-inline-start:2px}
+  .car-next,#testiNext{inset-inline-end:2px}
+}
+@media (max-width:760px){
+  .car-btn{top:calc((100% - 20px)/2)}
+  .feature-list{margin-bottom:0}
+  .split-copy>.btn{margin-top:16px}
+}
