@@ -1,0 +1,9 @@
+{
+  "name": "lulu-dental-clinic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "لؤلؤ لطب الأسنان — موقع عيادة أسنان عربي بحجز ذكي وأوتوميشن ومكالمات AI ولوحة تحكم كاملة",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

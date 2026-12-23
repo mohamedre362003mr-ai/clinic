@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدمن لؤلؤ لطب الأسنان</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<div class="login-wrap" id="loginWrap">
+  <form class="login-card" id="loginForm">
+    <img src="/logo.svg" alt="" width="72" height="72">
+    <h1>لؤلؤ لطب الأسنان</h1>
+    <p>لوحة تحكم العيادة — سجل دخولك</p>
+    <input id="loginEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="username" required>
+    <input id="loginPass" type="password" placeholder="كلمة السر" autocomplete="current-password" required>
+    <p class="form-error hidden" id="loginError"></p>
+    <button class="btn btn-primary btn-block" type="submit">دخول لوحة التحكم</button>
+    <a href="/" class="back-link">← الرجوع للموقع</a>
+  </form>
+</div>
+
+<div class="admin hidden" id="adminApp">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/">
+      <img src="/logo.svg" alt="" width="44" height="44">
+      <span class="brand-text"><strong>لؤلؤ</strong><small>لوحة تحكم العيادة</small></span>
+    </a>
+    <nav id="sideNav">
+      <button data-sec="dashboard" class="on">📊 الداشبورد</button>
+      <button data-sec="bookings">📅 الحجوزات <span class="badge" id="badgeBookings"></span></button>
+      <button data-sec="patients">🧑‍🤝‍🧑 المرضى</button>
+      <button data-sec="doctors">👨‍⚕️ الأطباء والجداول</button>
+      <button data-sec="services">🦷 الخدمات والأسعار</button>
+      <button data-sec="invoices">🧾 الفواتير والمدفوعات</button>
+      <button data-sec="packages">🎟️ باقات الجلسات</button>
+      <button data-sec="messages">💬 رسائل التأكيد والتنبيهات <span class="badge" id="badgeMessages"></span></button>
+      <button data-sec="calls">🤖 مكالمات AI <span class="badge" id="badgeCalls"></span></button>
+      <button data-sec="automations">⚙️ قواعد الأوتوميشن</button>
+      <button data-sec="integrations">🔌 الربط والتكاملات</button>
+      <button data-sec="waitlist">⏳ قائمة الانتظار</button>
+      <button data-sec="reports">📈 التقارير</button>
+      <button data-sec="settings">🏥 إعدادات العيادة والمحتوى</button>
+    </nav>
+    <div class="side-foot">
+      <a href="/" target="_blank">🌐 عرض الموقع</a>
+      <button id="logoutBtn">تسجيل الخروج</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="القائمة">☰</button>
+      <h2 id="secTitle">الداشبورد</h2>
+      <div class="top-actions">
+        <button class="btn btn-ghost btn-sm" id="runAutomation">▶ تشغيل الأوتوميشن الآن</button>
+        <button class="btn btn-primary btn-sm" id="quickBooking">+ حجز جديد</button>
+      </div>
+    </header>
+    <section class="content" id="content"></section>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <button class="modal-x" id="modalX" aria-label="إغلاق">✕</button>
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script src="/admin.js"></script>
+</body>
+</html>
