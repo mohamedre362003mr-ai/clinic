@@ -401,3 +401,74 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal);bo
   .my-booking{flex-direction:column}
   .my-booking-side{justify-items:start}
 }
+
+/* ===== WhatsApp float + popup, site animation polish ===== */
+.wa-float{left:22px;right:auto;inset-inline-start:auto;bottom:24px;border:none;cursor:pointer;animation:waIn .7s cubic-bezier(.2,.9,.3,1.25) .5s both}
+.wa-float svg{position:relative;z-index:1}
+.wa-pulse{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(31,175,87,.65);animation:waPulse 2.6s ease-out infinite;pointer-events:none}
+@keyframes waIn{from{opacity:0;transform:translateY(26px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes waPulse{0%{transform:scale(1);opacity:.8}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
+.wa-float:hover{transform:translateY(-3px) scale(1.05)}
+.wa-float:active{transform:scale(.96)}
+.wa-popup{position:fixed;left:22px;bottom:98px;z-index:70;width:min(372px,calc(100vw - 32px));background:#ECE5DD;border-radius:24px;overflow:hidden;box-shadow:0 28px 70px rgba(4,38,50,.38);transform-origin:bottom left;animation:waPop .38s cubic-bezier(.2,.9,.3,1.18) both;font-family:inherit}
+.wa-popup.hidden{display:none}
+@keyframes waPop{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+.wa-head{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#075E54,#0E7C86);color:#fff;padding:14px 16px}
+.wa-head img{background:#fff;border-radius:50%;padding:4px;object-fit:contain}
+.wa-head-text{flex:1;line-height:1.35;min-width:0}
+.wa-head-text b{display:block;font-size:1.05rem}
+.wa-head-text small{color:#CDEAE4;font-size:.8rem}
+.wa-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#25D366;margin-inline-end:4px;box-shadow:0 0 0 3px rgba(37,211,102,.25)}
+.wa-close{background:rgba(255,255,255,.16);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:.95rem;flex:none;transition:.2s}
+.wa-close:hover{background:rgba(255,255,255,.3);transform:rotate(90deg)}
+.wa-body{padding:18px 16px 8px;background-image:radial-gradient(rgba(7,59,76,.07) 1px,transparent 1px);background-size:18px 18px}
+.wa-bubble{background:#fff;border-radius:4px 16px 16px 16px;padding:13px 15px;box-shadow:0 2px 6px rgba(0,0,0,.1);color:var(--ink);line-height:1.75;animation:waBubble .45s ease .12s both}
+@keyframes waBubble{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wa-options{display:grid;gap:9px;margin:16px 0 12px}
+.wa-options button{background:#fff;border:1.5px solid rgba(14,124,134,.35);color:var(--teal-dark);font-family:inherit;font-weight:800;font-size:.96rem;padding:12px 16px;border-radius:999px;cursor:pointer;text-align:start;transition:.22s;animation:waBubble .45s ease both}
+.wa-options button:nth-child(2){animation-delay:.18s}.wa-options button:nth-child(3){animation-delay:.24s}
+.wa-options button:nth-child(4){animation-delay:.3s}.wa-options button:nth-child(5){animation-delay:.36s}
+.wa-options button:hover{background:var(--teal);color:#fff;transform:translateX(-4px)}
+.wa-options button:active{transform:scale(.98)}
+.wa-form{display:flex;gap:9px;padding:12px 14px 16px;background:#F0EBE3}
+.wa-form input{flex:1;min-width:0;border:none;border-radius:999px;padding:13px 18px;font-family:inherit;font-size:.98rem;background:#fff;color:var(--ink)}
+.wa-form input:focus{outline:2px solid rgba(14,124,134,.45)}
+.wa-form button{flex:none;width:48px;height:48px;border:none;border-radius:50%;background:#1FAF57;color:#fff;font-size:1.15rem;cursor:pointer;transform:scaleX(-1);transition:.2s;box-shadow:0 8px 20px rgba(31,175,87,.4)}
+.wa-form button:hover{transform:scaleX(-1) scale(1.08)}
+@media (max-width:620px){
+  .wa-float{left:16px;bottom:92px}
+  .wa-popup{left:16px;bottom:160px;width:calc(100vw - 32px)}
+}
+
+/* Animation polish: connected, calm, no layout shift */
+.reveal{transform:translateY(34px) scale(.99);transition:opacity .85s cubic-bezier(.2,.7,.25,1),transform .85s cubic-bezier(.2,.7,.25,1)}
+.reveal.in{transform:none}
+.hero-banner img{animation:heroZoom 22s ease-in-out infinite alternate;will-change:transform}
+@keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.07)}}
+.hero-copy>*{animation:heroUp .9s cubic-bezier(.2,.7,.25,1) both}
+.hero-copy>*:nth-child(2){animation-delay:.12s}.hero-copy>*:nth-child(3){animation-delay:.24s}
+.hero-copy>*:nth-child(4){animation-delay:.36s}.hero-copy>*:nth-child(5){animation-delay:.48s}
+.hero-copy>*:nth-child(6){animation-delay:.6s}
+@keyframes heroUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.service-card,.doctor-card,.offer-card,.step,.gallery-item{transition:transform .35s cubic-bezier(.2,.7,.25,1),box-shadow .35s}
+.service-card:hover,.doctor-card:hover,.offer-card:hover,.step:hover{transform:translateY(-7px);box-shadow:var(--shadow)}
+.btn:active{transform:scale(.97)}
+.banner-card,.wide-banner,.split-img{transition:box-shadow .4s}
+.wide-banner img,.split-img img{transition:transform 1.1s cubic-bezier(.2,.7,.25,1)}
+.wide-banner:hover img,.split-img:hover img{transform:scale(1.045)}
+.header .brand img{transition:transform .35s}
+.header.scrolled .brand img{transform:scale(.92)}
+.faq-a{transition:max-height .45s cubic-bezier(.2,.7,.25,1)}
+.testi-track{transition:transform .65s cubic-bezier(.2,.7,.25,1)}
+@media (prefers-reduced-motion:reduce){
+  .hero-banner img,.hero-copy>*,.wa-float,.wa-pulse,.wa-popup,.wa-bubble,.wa-options button{animation:none!important}
+  .reveal{opacity:1;transform:none;transition:none}
+}
+@media (max-width:1280px){.nav{gap:17px;font-size:.95rem}.nav a{white-space:nowrap}}
+@media (max-width:1100px){#headerPhone{display:none}}
+@media (max-width:620px){
+  .header-actions .btn-primary{display:none}
+  #accountBtn{font-size:.86rem;padding:8px 13px;white-space:nowrap}
+  .brand-text strong{font-size:1.3rem}
+  .wa-head-text small{font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}

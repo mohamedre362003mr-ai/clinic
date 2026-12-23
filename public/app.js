@@ -18,7 +18,13 @@ async function api(path, opts) {
   return j;
 }
 function revealInit() {
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  const io = new IntersectionObserver((es) => {
+    es.filter((e) => e.isIntersecting).forEach((e, i) => {
+      e.target.style.transitionDelay = Math.min(i, 5) * 90 + 'ms';
+      e.target.classList.add('in'); io.unobserve(e.target);
+      setTimeout(() => { e.target.style.transitionDelay = ''; }, 1400);
+    });
+  }, { threshold: .1, rootMargin: '0px 0px -6% 0px' });
   $$('.reveal:not(.in)').forEach((el) => io.observe(el));
 }
 function countersInit() {
@@ -39,7 +45,7 @@ function render() {
   const s = DATA.settings;
   document.title = s.clinicName + ' | زراعة وتقويم وتجميل ابتسامة';
   const wa = 'https://wa.me/' + s.whatsapp + '?text=' + encodeURIComponent('أهلًا ' + s.clinicName + '، حابب أحجز موعد.');
-  ['heroWa', 'waFloat', 'whyWa', 'emergWa'].forEach((id) => { const el = document.getElementById(id); if (el) el.href = wa; });
+  ['heroWa', 'whyWa', 'emergWa'].forEach((id) => { const el = document.getElementById(id); if (el) el.href = wa; });
   $('#headerPhone').href = 'tel:+' + s.whatsapp;
   $('#headerPhone span').textContent = s.phone;
   $('#cAddress').textContent = s.address; $('#fAddress').textContent = s.address;
@@ -387,6 +393,33 @@ document.addEventListener('click', (e) => {
   openAuth('register');
 }, true);
 
+
+/* ---------- WhatsApp popup ---------- */
+function waNumber() { return (DATA && DATA.settings && DATA.settings.whatsapp) || '201039266807'; }
+function openWhatsApp(text) {
+  window.open('https://wa.me/' + waNumber() + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+function toggleWaPopup(force) {
+  const pop = $('#waPopup'); const btn = $('#waFloat');
+  const open = force !== undefined ? force : pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', String(open));
+  if (open) setTimeout(() => { const i = $('#waInput'); if (i && innerWidth > 760) i.focus(); }, 250);
+}
+$('#waFloat').addEventListener('click', (e) => { e.stopPropagation(); toggleWaPopup(); });
+$('#waClose').addEventListener('click', () => toggleWaPopup(false));
+$$('#waPopup [data-wa-msg]').forEach((b) => b.addEventListener('click', () => openWhatsApp(b.dataset.waMsg)));
+$('#waForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#waInput').value.trim();
+  openWhatsApp(v ? 'أهلًا عيادة لؤلؤ، ' + v : 'أهلًا عيادة لؤلؤ، حابب أستفسر عن الحجز والخدمات.');
+});
+document.addEventListener('click', (e) => {
+  const pop = $('#waPopup');
+  if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !$('#waFloat').contains(e.target)) toggleWaPopup(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleWaPopup(false); });
+
 window.addEventListener('scroll', () => $('#header').classList.toggle('scrolled', scrollY > 30), { passive: true });
 $('#burger').addEventListener('click', () => $('#nav').classList.toggle('open'));
 $$('#nav a').forEach((a) => a.addEventListener('click', () => $('#nav').classList.remove('open')));
@@ -412,6 +445,7 @@ $('#wlSubmit').addEventListener('click', submitWaitlist);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
 $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
 
+revealInit(); countersInit();
 initPatient();
 api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); })
   .catch(() => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:90px;inset-inline:16px;background:#FDECEC;color:#A12B2B;padding:14px;border-radius:14px;text-align:center;font-weight:800;z-index:99">حصلت مشكلة في تحميل البيانات، حدّث الصفحة أو كلمنا واتساب.</div>'); });
