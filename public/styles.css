@@ -829,3 +829,32 @@ section[id]{scroll-margin-top:82px}
   .nav-extra{display:block;font-weight:900;color:var(--teal-dark)}
   .nav-extra-book{color:#fff;background:linear-gradient(135deg,#0A5E6E,#0E7C86);border-radius:12px;text-align:center;margin-top:8px}
 }
+
+/* ---------- Preloader: logo centred over a light blur, fades out ---------- */
+.preloader{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:radial-gradient(820px 480px at 85% -10%,rgba(46,196,182,.4),transparent 60%),linear-gradient(160deg,rgba(6,46,61,.86),rgba(7,59,76,.84) 60%,rgba(10,74,92,.86));backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);transition:opacity .45s ease,visibility .45s}
+.preloader.done{opacity:0;visibility:hidden;pointer-events:none}
+.preloader-card{display:grid;justify-items:center;gap:8px;text-align:center;color:#fff;padding:24px;animation:preIn .55s cubic-bezier(.2,.9,.3,1.2) both}
+.preloader-card img{border-radius:24px;box-shadow:0 22px 50px rgba(0,0,0,.35);animation:preFloat 2.2s ease-in-out infinite}
+.preloader-card strong{font-size:1.65rem;font-weight:900;line-height:1.3}
+.preloader-card small{letter-spacing:.34em;font-weight:800;color:#BFE3DE;font-size:.72rem}
+.preloader-spin{width:34px;height:34px;margin-top:12px;border-radius:50%;border:3.5px solid rgba(255,255,255,.25);border-top-color:#2EC4B6;animation:preSpin .8s linear infinite}
+@keyframes preSpin{to{transform:rotate(360deg)}}
+@keyframes preIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes preFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.preloader{transition:none}.preloader-card,.preloader-card img,.preloader-spin{animation:none}}
+
+/* Account button label is decided before first paint (session-boot.js). */
+#accountBtn .lbl-user{display:none}
+html.patient-session #accountBtn .lbl-user{display:inline}
+html.patient-session #accountBtn .lbl-guest{display:none}
+
+/* ---------- Site toast: above the mobile booking bar + safe area ---------- */
+.site-toast{position:fixed;left:50%;right:auto;inset-inline-start:auto;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));z-index:600;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 24px));background:#073B4C;color:#fff;padding:14px 18px;border-radius:18px;font-weight:800;line-height:1.65;box-shadow:0 22px 55px rgba(4,38,50,.45);animation:toastIn .32s cubic-bezier(.2,.9,.3,1.2) both}
+.site-toast span{flex:1;overflow-wrap:anywhere}
+.site-toast .toast-x{flex:none;width:30px;height:30px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:.85rem;display:grid;place-items:center;cursor:pointer}
+.site-toast.err{background:#A12B2B}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (max-width:760px){
+  .site-toast{bottom:calc(96px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:calc(100vw - 24px);font-size:.95rem}
+}
+@media (prefers-reduced-motion:reduce){.site-toast{animation:none}}

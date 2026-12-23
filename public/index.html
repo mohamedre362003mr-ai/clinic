@@ -13,9 +13,18 @@
 <link rel="preload" as="image" href="/img/banner-hero-mobile.svg" media="(max-width: 760px)" fetchpriority="high">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/styles.css">
+<script src="/session-boot.js"></script>
 <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body>
+<div class="preloader" id="preloader" role="status" aria-label="جاري التحميل">
+  <div class="preloader-card">
+    <img src="/logo.svg" alt="" width="92" height="92">
+    <strong>لؤلؤ لطب الأسنان</strong>
+    <small dir="ltr">LULU DENTAL</small>
+    <span class="preloader-spin" aria-hidden="true"></span>
+  </div>
+</div>
 <header class="header" id="header">
   <div class="container header-in">
     <a class="brand" href="#top" aria-label="لؤلؤ لطب الأسنان">
@@ -34,7 +43,7 @@
     </nav>
     <div class="header-actions">
       <a class="btn btn-ghost btn-sm hide-mobile" id="headerPhone" href="tel:+201039266807" aria-label="اتصل بالعيادة 01039266807">📞 <span class="phone-num" dir="ltr">0103 926 6807</span></a>
-      <button class="btn btn-ghost btn-sm" id="accountBtn" type="button">👤 دخول / حسابي</button>
+      <button class="btn btn-ghost btn-sm" id="accountBtn" type="button">👤 <span class="lbl-guest">دخول / حسابي</span><span class="lbl-user">حجوزاتي</span></button>
       <a class="btn btn-primary btn-sm" href="#booking">احجز موعدك</a>
       <button class="burger" id="burger" aria-label="القائمة">☰</button>
     </div>
@@ -503,5 +512,6 @@
 </div>
 
 <script src="/app.js"></script>
+<div class="site-toast hidden" id="siteToast" role="status" aria-live="polite"></div>
 </body>
 </html>

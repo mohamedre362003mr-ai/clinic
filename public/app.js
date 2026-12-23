@@ -5,16 +5,60 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const money = (n) => Number(n || 0).toLocaleString('en-US') + ' ج.م';
 const ICONS = { implant: '🦷', braces: '😬', smile: '✨', sparkle: '💎', root: '🌿', fill: '🩹', crown: '👑', clean: '🫧', kid: '🧒', surgery: '⚕️' };
 let DATA = null;
-let PATIENT = null;
-let patientToken = localStorage.getItem('patient_token') || '';
+/* Patient session: HttpOnly cookie is the real session. localStorage
+   holds only a non-sensitive hint {name, exp} so the account button and
+   booking bar already show the signed-in state on refresh (session-boot.js
+   marks <html> before first paint) — no guest/logged-in flicker. A legacy
+   localStorage token is sent once, exchanged for the cookie, then deleted. */
+const bootStartedAt = Date.now();
+let preloaderHidden = false;
+function hidePreloader() {
+  if (preloaderHidden) return;
+  const wait = Math.max(0, 1000 - (Date.now() - bootStartedAt));
+  setTimeout(() => {
+    if (preloaderHidden) return;
+    preloaderHidden = true;
+    const el = document.getElementById('preloader');
+    if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 550); }
+  }, wait);
+}
+setTimeout(hidePreloader, 3500); // hard cap on slow networks
+function patientHint() {
+  try {
+    const hint = JSON.parse(localStorage.getItem('patient_session') || 'null');
+    if (hint && hint.exp > Date.now() && hint.name) return hint;
+  } catch (e) { /* storage unavailable */ }
+  return null;
+}
+let PATIENT = patientHint() ? { name: patientHint().name, phone: '', email: '' } : null;
+let patientToken = '';
+try { patientToken = localStorage.getItem('patient_token') || ''; } catch (e) {}
+let toastTimer = null;
+function toast(msg, err) {
+  const t = document.getElementById('siteToast');
+  if (!t) return;
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="toast-x" aria-label="إغلاق">✕</button>';
+  t.className = 'site-toast' + (err ? ' err' : '');
+  t.querySelector('.toast-x').addEventListener('click', () => { clearTimeout(toastTimer); t.classList.add('hidden'); });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), Math.min(8000, Math.max(4500, String(msg).length * 55)));
+}
 let pendingBooking = null;
 const bk = { serviceId: '', doctorId: '', date: '', time: '' };
 
 async function api(path, opts) {
   const headers = { 'Content-Type': 'application/json', ...(patientToken ? { 'x-patient-token': patientToken } : {}), ...((opts && opts.headers) || {}) };
-  const r = await fetch(path, { ...opts, headers });
+  const r = await fetch(path, { credentials: 'same-origin', ...opts, headers });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'حصلت مشكلة، حاول تاني');
+  if (!r.ok) {
+    const err = new Error(j.error || 'حصلت مشكلة، حاول تاني');
+    err.status = r.status;
+    throw err;
+  }
+  if (patientToken && path === '/api/patient/me') {
+    patientToken = '';
+    try { localStorage.removeItem('patient_token'); } catch (e) {}
+  }
   return j;
 }
 function revealInit() {
@@ -268,7 +312,7 @@ async function submitBooking(e) {
     $('#sucWa').href = 'https://wa.me/' + DATA.settings.whatsapp + '?text=' + encodeURIComponent('أهلًا، أنا ' + booking.patientName + ' وحجزت موعد رقم ' + booking.code + ' يوم ' + booking.dateLabel + ' الساعة ' + booking.timeLabel + '. حابب أكد الحجز.');
     openModal('successModal');
     bk.time = ''; loadSlots();
-  } catch (err) { if (/سجل دخولك/.test(err.message)) { pendingBooking = { submit: true }; openAuth('login'); } else bkError(err.message); }
+  } catch (err) { if (err.status === 401) { setPatient(null); pendingBooking = { submit: true }; openAuth('login'); } else bkError(err.message); }
   btn.disabled = false; btn.textContent = 'تأكيد الحجز';
 }
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
@@ -294,6 +338,7 @@ async function track() {
       try {
         await api('/api/bookings/cancel', { method: 'POST', body: JSON.stringify({ phone, code }) });
         box.innerHTML = '<div class="track-card">تم إلغاء حجزك. لو حابب موعد بديل، احجز من النموذج أو كلمنا واتساب.</div>';
+        toast('تم إلغاء حجزك بنجاح');
         loadSlots();
       } catch (e) { box.innerHTML = '<div class="track-card">' + esc(e.message) + '</div>'; }
     });
@@ -306,7 +351,7 @@ async function submitWaitlist() {
       method: 'POST',
       body: JSON.stringify({ name: $('#wlName').value.trim(), phone: $('#wlPhone').value.trim(), doctorId: bk.doctorId, serviceId: bk.serviceId, date: bk.date, note: $('#wlNote').value.trim() }),
     });
-    closeModals(); alert(r.message);
+    closeModals(); toast(r.message);
   } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
 }
 let testiIdx = 0; let testiTimer;
@@ -334,27 +379,33 @@ function testiInit() {
 
 
 /* ---------- Patient account ---------- */
-function setPatient(patient, token) {
+function setPatient(patient) {
   PATIENT = patient || null;
-  if (token !== undefined) {
-    patientToken = token || '';
-    if (patientToken) localStorage.setItem('patient_token', patientToken);
-    else localStorage.removeItem('patient_token');
-  }
+  try {
+    if (PATIENT) {
+      localStorage.setItem('patient_session', JSON.stringify({ name: PATIENT.name, exp: Date.now() + 7 * 86400000 }));
+      localStorage.removeItem('patient_token');
+      patientToken = '';
+      document.documentElement.classList.add('patient-session');
+    } else {
+      localStorage.removeItem('patient_session');
+      localStorage.removeItem('patient_token');
+      patientToken = '';
+      document.documentElement.classList.remove('patient-session');
+    }
+  } catch (e) { /* storage unavailable */ }
   updateAccountUI();
 }
 function updateAccountUI() {
-  const btn = $('#accountBtn');
-  if (btn) btn.textContent = PATIENT ? '👤 حجوزاتي' : '👤 دخول / حسابي';
   const barText = $('#accountBarText'); const barBtn = $('#accountBarBtn');
   if (barText && PATIENT) {
-    barText.textContent = '✅ الحجز هيتسجل باسم حسابك: ' + PATIENT.name + ' — ' + PATIENT.phone + (PATIENT.email ? ' — ' + PATIENT.email : '');
+    barText.textContent = '✅ الحجز هيتسجل باسم حسابك: ' + PATIENT.name + (PATIENT.phone ? ' — ' + PATIENT.phone : '') + (PATIENT.email ? ' — ' + PATIENT.email : '');
     if (barBtn) barBtn.textContent = 'حجوزاتي';
   } else if (barText) {
     barText.textContent = '🔐 الحجز بحساب مريض عشان توصلك التأكيدات وتشوف حجوزاتك وتتابعها من حسابك.';
     if (barBtn) barBtn.textContent = 'دخول / إنشاء حساب';
   }
-  if (PATIENT) {
+  if (PATIENT && PATIENT.phone) {
     const n = $('#bkName'); const ph = $('#bkPhone');
     if (n) { n.value = PATIENT.name; n.readOnly = true; }
     if (ph) { ph.value = PATIENT.phone; ph.readOnly = true; }
@@ -375,8 +426,8 @@ function authError(id, msg) {
   if (!msg) { el.classList.add('hidden'); return; }
   el.textContent = msg; el.classList.remove('hidden');
 }
-async function afterAuth(patient, token) {
-  setPatient(patient, token);
+async function afterAuth(patient) {
+  setPatient(patient);
   closeModals();
   const pending = pendingBooking; pendingBooking = null;
   if (pending && pending.serviceId) selectService(pending.serviceId);
@@ -398,7 +449,7 @@ async function submitRegister(e) {
   const btn = $('#regSubmit'); btn.disabled = true; btn.textContent = 'بنعمل حسابك…';
   try {
     const r = await api('/api/patient/register', { method: 'POST', body: JSON.stringify({ name, email, phone, password }) });
-    await afterAuth(r.patient, r.token);
+    await afterAuth(r.patient);
   } catch (err) { authError('#regError', err.message); }
   btn.disabled = false; btn.textContent = 'إنشاء الحساب ومتابعة الحجز';
 }
@@ -409,7 +460,7 @@ async function submitLogin(e) {
   const btn = $('#logSubmit'); btn.disabled = true; btn.textContent = 'بندخلك…';
   try {
     const r = await api('/api/patient/login', { method: 'POST', body: JSON.stringify({ email, password }) });
-    await afterAuth(r.patient, r.token);
+    await afterAuth(r.patient);
   } catch (err) { authError('#logError', err.message); }
   btn.disabled = false; btn.textContent = 'تسجيل الدخول ومتابعة الحجز';
 }
@@ -440,21 +491,24 @@ async function openMyBookings() {
     $$('[data-cancel-mine]', list).forEach((btn) => btn.addEventListener('click', async () => {
       if (!confirm('متأكد إنك عايز تلغي الحجز ده؟')) return;
       btn.disabled = true;
-      try { await api('/api/patient/bookings/' + btn.dataset.cancelMine + '/cancel', { method: 'POST', body: '{}' }); openMyBookings(); loadSlots(); }
+      try { await api('/api/patient/bookings/' + btn.dataset.cancelMine + '/cancel', { method: 'POST', body: '{}' }); toast('تم إلغاء الحجز بنجاح'); openMyBookings(); loadSlots(); }
       catch (err) { alert(err.message); btn.disabled = false; }
     }));
   } catch (err) {
-    if (/سجل دخولك/.test(err.message)) { setPatient(null, ''); openAuth('login'); }
+    if (err.status === 401) { setPatient(null); openAuth('login'); }
     else list.innerHTML = '<p class="form-error">' + esc(err.message) + '</p>';
   }
 }
 async function initPatient() {
   updateAccountUI();
-  if (!patientToken) return;
+  if (!PATIENT && !patientToken) return;
   try {
     const r = await api('/api/patient/me');
     setPatient(r.patient);
-  } catch (e) { setPatient(null, ''); }
+  } catch (e) {
+    if (e.status === 401) setPatient(null);
+    // Network/server hiccup: keep the cached signed-in UI, retry on use.
+  }
 }
 /* Booking gate: any booking CTA sends guests to auth first, preserving
    the service/doctor they picked so they continue where they left off. */
@@ -529,7 +583,7 @@ $('#registerForm').addEventListener('submit', submitRegister);
 $('#loginForm').addEventListener('submit', submitLogin);
 $('#logoutBtn').addEventListener('click', async () => {
   try { await api('/api/patient/logout', { method: 'POST', body: '{}' }); } catch (e) {}
-  setPatient(null, ''); closeModals();
+  setPatient(null); closeModals(); toast('تم تسجيل الخروج، نشوفك قريب 👋');
   const n = $('#bkName'); const ph = $('#bkPhone');
   if (n) { n.value = ''; n.readOnly = false; } if (ph) { ph.value = ''; ph.readOnly = false; }
 });
@@ -540,5 +594,5 @@ $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target ==
 
 revealInit(); countersInit(); carouselInit(); waFloatGuard();
 initPatient();
-api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); })
-  .catch(() => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:90px;inset-inline:16px;background:#FDECEC;color:#A12B2B;padding:14px;border-radius:14px;text-align:center;font-weight:800;z-index:99">حصلت مشكلة في تحميل البيانات، حدّث الصفحة أو كلمنا واتساب.</div>'); });
+api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); hidePreloader(); })
+  .catch(() => { hidePreloader(); toast('حصلت مشكلة في تحميل البيانات، حدّث الصفحة أو كلمنا واتساب.', true); });

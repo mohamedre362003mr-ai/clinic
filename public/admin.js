@@ -11,20 +11,67 @@ const docName = (id) => (DB.doctors.find((d) => d.id === id) || {}).name || '—
 const srvName = (id) => (DB.services.find((s) => s.id === id) || {}).name || '—';
 const patName = (id) => (DB.patients.find((p) => p.id === id) || {}).name || '—';
 
+/* Session lives in an HttpOnly cookie (not readable by JS). localStorage
+   keeps only a non-sensitive hint {exp} so refresh knows a session exists
+   and opens the dashboard shell instantly — the login form is never
+   painted for a signed-in admin. A legacy localStorage token from older
+   versions is sent once, exchanged server-side for the cookie, deleted. */
+const bootStartedAt = Date.now();
+let preloaderHidden = false;
+function hidePreloader() {
+  if (preloaderHidden) return;
+  const wait = Math.max(0, 1000 - (Date.now() - bootStartedAt));
+  setTimeout(() => {
+    if (preloaderHidden) return;
+    preloaderHidden = true;
+    const el = $('#preloader');
+    if (el) { el.classList.add('done'); setTimeout(() => el.remove(), 550); }
+  }, wait);
+}
+setTimeout(hidePreloader, 3500); // hard cap: never trap the user behind it
+function sessionHint() {
+  try {
+    const hint = JSON.parse(localStorage.getItem('adminSession') || 'null');
+    if (hint && hint.exp > Date.now()) return hint;
+    const legacy = localStorage.getItem('adminToken') || '';
+    const exp = Number(String(legacy).split('.')[0]);
+    if (legacy && exp > Date.now()) return { exp, legacy: true };
+  } catch (e) { /* storage unavailable */ }
+  return null;
+}
+function saveSessionHint(exp) {
+  try { localStorage.setItem('adminSession', JSON.stringify({ exp: exp || Date.now() + 86400000 })); } catch (e) {}
+  try { localStorage.removeItem('adminToken'); } catch (e) {}
+}
+function clearSessionHint() {
+  try { localStorage.removeItem('adminSession'); localStorage.removeItem('adminToken'); } catch (e) {}
+}
 async function api(path, opts = {}) {
+  const legacy = localStorage.getItem('adminToken') || '';
   const r = await fetch(path, {
     method: opts.method || 'GET',
-    headers: { 'Content-Type': 'application/json', 'x-admin-token': localStorage.getItem('adminToken') || '' },
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(legacy ? { 'x-admin-token': legacy } : {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { showLogin(); throw new Error(j.error || 'سجل الدخول'); }
-  if (!r.ok) throw new Error(j.error || 'حصلت مشكلة');
+  if (!r.ok) {
+    const err = new Error(j.error || 'حصلت مشكلة');
+    err.status = r.status;
+    if (r.status === 401 && path !== '/api/admin/login') showLogin('انتهت جلستك، سجل دخولك تاني.');
+    throw err;
+  }
+  if (legacy) saveSessionHint(sessionHint() ? sessionHint().exp : undefined);
   return j;
 }
+let toastTimer = null;
 function toast(msg, err) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : '');
-  setTimeout(() => t.classList.add('hidden'), 3600);
+  const t = $('#toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="toast-x" aria-label="إغلاق">✕</button>';
+  t.className = 'toast' + (err ? ' err' : '');
+  $('.toast-x', t).addEventListener('click', () => { clearTimeout(toastTimer); t.classList.add('hidden'); });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), Math.min(8000, Math.max(4500, String(msg).length * 55)));
 }
 async function reload(keepSec) {
   DB = await api('/api/admin/all');
@@ -36,40 +83,62 @@ function updateBadges() {
   $('#badgeMessages').textContent = DB.messages.filter((m) => m.status === 'queued').length || '';
   $('#badgeCalls').textContent = DB.calls.filter((c) => c.status === 'scheduled').length || '';
 }
-function showLogin() {
-  $('#loginWrap').classList.remove('hidden');
+function showLogin(msg) {
+  clearSessionHint();
   $('#adminApp').classList.add('hidden');
+  $('#loginWrap').classList.remove('hidden');
+  if (msg) { const err = $('#loginError'); err.textContent = msg; err.classList.remove('hidden'); }
+  hidePreloader();
 }
 async function enterAdmin() {
+  // Shell first (behind the preloader), data verified in the background.
+  // The login form stays hidden the whole time for a signed-in admin.
+  $('#loginWrap').classList.add('hidden');
+  $('#adminApp').classList.remove('hidden');
+  $('#content').innerHTML = '<div class="boot-loading"><span class="preloader-spin"></span>بنفتح لوحة التحكم وبنحمل بيانات العيادة…</div>';
   try {
     DB = await api('/api/admin/all');
-    $('#loginWrap').classList.add('hidden');
-    $('#adminApp').classList.remove('hidden');
+    if (!sessionHint()) saveSessionHint();
     updateBadges(); render('dashboard');
-  } catch (e) { showLogin(); }
+    hidePreloader();
+  } catch (e) {
+    if (e.status === 401) { showLogin('انتهت جلستك، سجل دخولك تاني.'); return; }
+    hidePreloader();
+    $('#content').innerHTML = '<div class="boot-loading"><p>مقدرناش نحمل البيانات دلوقتي (' + esc(e.message) + '). جلستك لسه موجودة.</p><button class="btn btn-primary" id="bootRetry" type="button">حاول تاني</button></div>';
+    $('#bootRetry').addEventListener('click', enterAdmin);
+  }
 }
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const err = $('#loginError'); err.classList.add('hidden');
   try {
-    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#loginEmail').value, password: $('#loginPass').value }) });
+    const r = await fetch('/api/admin/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#loginEmail').value, password: $('#loginPass').value }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'بيانات الدخول غير صحيحة');
-    localStorage.setItem('adminToken', j.token);
+    saveSessionHint(j.expiresAt);
+    $('#loginPass').value = '';
     enterAdmin();
   } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
 });
 $('#logoutBtn').addEventListener('click', async () => {
   try { await api('/api/admin/logout', { method: 'POST' }); } catch (e) {}
-  localStorage.removeItem('adminToken'); showLogin();
+  showLogin();
+  toast('تم تسجيل الخروج، نشوفك قريب 👋');
 });
 $('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'close-modal') closeModal();
+  else if (b.dataset.act === 'goto-integrations') render('integrations');
+  else if (b.dataset.act === 'new-booking') bookingModal();
+});
 $$('#sideNav button').forEach((b) => b.addEventListener('click', () => { render(b.dataset.sec); $('#sidebar').classList.remove('open'); }));
 $('#quickBooking').addEventListener('click', () => bookingModal());
 $('#runAutomation').addEventListener('click', async () => {
   try {
     const r = await api('/api/admin/automation/run', { method: 'POST' });
-    toast('الأوتوميشن اشتغل: ' + r.messagesProcessed + ' رسالة اتعالجت' + (r.providerConnected ? '' : ' (محاكاة — واتساب مش مربوط بعد)') + '، و' + r.callsDue + ' مكالمة مستحقة في الطابور.');
+    toast('الأوتوميشن شغال تلقائيًا على طول، والزر ده للتشغيل الفوري بس. دلوقتي اتجهزت ' + r.messagesProcessed + ' رسالة مستحقة في الطابور' + (r.providerConnected ? ' وهتتبعت عبر واتساب المربوط.' : ' — لسه ما اتبعتتش فعليًا لأن واتساب مش مربوط بعد.') + ' وفيه ' + r.callsDue + ' مكالمة AI مستحقة في الطابور.');
     reload(true);
   } catch (e) { toast(e.message, true); }
 });
@@ -125,7 +194,7 @@ function formModal(title, fields, values, onSubmit, submitLabel) {
     return `<div class="${f.full || f.type === 'textarea' ? 'full' : ''}">${f.type === 'checkbox' ? '' : `<label>${esc(f.label)}</label>`}${input}${f.help ? `<p class="help">${esc(f.help)}</p>` : ''}</div>`;
   }).join('') + `</div><p class="form-error hidden" id="genErr" style="margin-top:15px"></p>
     <div class="modal-actions"><button class="btn btn-primary" type="submit">${submitLabel || 'حفظ'}</button>
-    <button class="btn btn-ghost" type="button" onclick="closeModal()">إلغاء</button></div></form>`;
+    <button class="btn btn-ghost" type="button" data-act="close-modal">إلغاء</button></div></form>`;
   openModal(title, html);
   $('#genForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -171,9 +240,9 @@ function vDashboard() {
     <div class="stat"><span class="ic">🤖</span><small>مكالمات AI مجدولة</small><b>${d.scheduledCalls}</b><small>${d.queuedMessages} رسالة في الطابور</small></div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h3>🔌 حالة الربط والتكاملات</h3><button class="btn btn-ghost btn-sm" onclick="render('integrations')">إدارة الربط والمفاتيح</button></div>
+    <div class="panel-head"><h3>🔌 حالة الربط والتكاملات</h3><button class="btn btn-ghost btn-sm" data-act="goto-integrations">إدارة الربط والمفاتيح</button></div>
     <div class="int-status-grid">
-      ${Object.entries(INT_LABELS).map(([k, label]) => `<button class="int-status" onclick="render('integrations')"><span>${label}</span>${connBadge(d.integrations[k])}</button>`).join('')}
+      ${Object.entries(INT_LABELS).map(([k, label]) => `<button class="int-status" data-act="goto-integrations"><span>${label}</span>${connBadge(d.integrations[k])}</button>`).join('')}
     </div>
     <p class="help" style="margin-top:13px">الخدمات غير المربوطة بتشتغل كطابور ومحاكاة داخل النظام — مفيش رسالة أو مكالمة حقيقية بتتبعت غير لما تربط المزود بمفاتيحك من صفحة الربط والتكاملات وتفعّلها.</p>
   </div>
@@ -189,7 +258,7 @@ function vDashboard() {
     </div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h3>حجوزات النهاردة</h3><button class="btn btn-primary btn-sm" onclick="bookingModal()">+ حجز جديد</button></div>
+    <div class="panel-head"><h3>حجوزات النهاردة</h3><button class="btn btn-primary btn-sm" data-act="new-booking">+ حجز جديد</button></div>
     ${d.todayList.length ? `<div class="table-wrap"><table><thead><tr><th>الموعد</th><th>المريض</th><th>الدكتور</th><th>الخدمة</th><th>الشكوى</th><th>الحالة</th></tr></thead>
       <tbody>${d.todayList.map((b) => `<tr><td><b>${esc(b.timeLabel)}</b></td><td><b>${esc(b.patientName)}</b><br><small class="muted" dir="ltr">${esc(b.phone)}</small>${b.patientEmail ? `<br><small class="muted" dir="ltr">${esc(b.patientEmail)}</small>` : ''}</td><td>${esc(b.doctorName)}</td><td>${esc(b.serviceName)}</td><td>${esc(b.complaint || '—')}</td><td>${badge(b.status)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">مفيش حجوزات النهاردة لسه — شارك رابط الحجز أو ضيف حجز يدوي.</p>'}
@@ -221,7 +290,7 @@ function vBookings() {
     <input id="bkQ" placeholder="🔎 ابحث باسم المريض أو الموبايل أو كود الحجز" value="${esc(bkFilter.q)}">
     <select id="bkStatus"><option value="">كل الحالات</option>${['pending', 'confirmed', 'completed', 'cancelled', 'no_show'].map((s) => `<option value="${s}" ${bkFilter.status === s ? 'selected' : ''}>${ST[s]}</option>`).join('')}</select>
     <input id="bkDate" type="date" value="${esc(bkFilter.date)}">
-    <button class="btn btn-primary" onclick="bookingModal()">+ حجز جديد</button>
+    <button class="btn btn-primary" data-act="new-booking">+ حجز جديد</button>
   </div>
   <div class="panel" style="padding:0;overflow:hidden"><div class="table-wrap" style="border:none;border-radius:0">
   <table><thead><tr><th>الموعد</th><th>المريض</th><th>الدكتور / الخدمة</th><th>الشكوى</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
@@ -415,7 +484,7 @@ function doctorModal(d) {
       <div class="full"><label style="display:flex;gap:9px;align-items:center;background:var(--mint);padding:12px 15px;border-radius:12px;cursor:pointer"><input type="checkbox" name="active" ${d.active ? 'checked' : ''} style="width:auto"> الدكتور متاح للحجز على الموقع</label></div>
     </div>
     <div class="modal-actions"><button class="btn btn-primary" type="submit">حفظ</button>
-    <button class="btn btn-ghost" type="button" onclick="closeModal()">إلغاء</button></div></form>`);
+    <button class="btn btn-ghost" type="button" data-act="close-modal">إلغاء</button></div></form>`);
   $('#docForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -587,7 +656,7 @@ function vCalls() {
     <div style="flex:1;min-width:240px"><b style="color:var(--deep)">مركز مكالمات AI</b>
     <p class="muted">${st && st.connected ? 'مزود المكالمات مربوط ومفعّل — المكالمات المستحقة بتتنفذ من الطابور ده.' : 'مزود المكالمات مش مربوط بعد: المكالمات بتتجدول هنا بسكريبتها الكامل، وتسجل نتيجتها يدويًا، وأول ما تربط المزود من صفحة التكاملات هتتنفذ فعليًا من نفس الطابور.'}</p></div>
     ${connBadge(st)}
-    <button class="btn btn-ghost btn-sm" onclick="render('integrations')">ربط مزود المكالمات</button>
+    <button class="btn btn-ghost btn-sm" data-act="goto-integrations">ربط مزود المكالمات</button>
   </div>
   <div class="toolbar">
     <select id="callFilter"><option value="">كل المكالمات</option>
@@ -625,7 +694,7 @@ function bCalls() {
     const c = DB.calls.find((x) => x.id === b.dataset.callScript);
     openModal('سكريبت المكالمة — ' + c.patientName, `<div class="script-box">${esc(c.script)}</div>
       <p class="help" style="margin-top:13px">ده النص اللي المساعد الصوتي هيقوله، متخصص باسم المريض وموعد والدكتور. تقدر تعدل قوالب المكالمات من «قواعد الأوتوميشن».</p>
-      <div class="modal-actions"><button class="btn btn-primary" onclick="closeModal()">تمام</button></div>`);
+      <div class="modal-actions"><button class="btn btn-primary" data-act="close-modal">تمام</button></div>`);
   }));
   $$('[data-call-out]').forEach((b) => b.addEventListener('click', async () => {
     const [id, status] = b.dataset.callOut.split('|');
@@ -635,8 +704,26 @@ function bCalls() {
 }
 
 /* ---------- Automations / Waitlist ---------- */
+function fmtWhen(iso) {
+  if (!iso) return 'لسه ما اشتغلش';
+  const d = new Date(iso);
+  return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric' }) + ' — ' +
+    d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+}
 function vAutomations() {
-  return `<p class="muted" style="margin-bottom:20px">كل قاعدة تقدر تشغلها أو توقفها وتعدل نصها وتوقيتها. المتغيرات المتاحة في النص: <b dir="ltr">{name} {doctor} {service} {date} {time} {clinic} {code} {complaint} {address}</b></p>
+  const a = (DB.dashboard && DB.dashboard.automation) || {};
+  return `<div class="panel">
+    <div class="panel-head"><h3>🤖 الأوتوميشن شغال تلقائيًا</h3><span class="badge-st st-confirmed">مفعّل على طول</span></div>
+    <p class="help" style="font-size:.95rem">مش لازم تشغّله كل مرة: القواعد المفعّلة تحت بتفضل شغالة. الحجز الجديد والتأكيد والإلغاء وإتمام الزيارة بيولّدوا رسالة المريض وتنبيه الدكتور ومكالمة التأكيد لحظيًا، والحاجات المجدولة (تذكير قبل الموعد، متابعة، طلب تقييم، مكالمات مستحقة) بتتنفذ لوحدها بالجدولة. زر «تشغيل الأوتوميشن الآن» فوق للتشغيل الفوري والاختبار بس.</p>
+    <div class="cards" style="margin:16px 0 4px">
+      <div class="stat"><small>قواعد مفعّلة</small><b>${a.enabledRules ?? '—'} / ${a.totalRules ?? '—'}</b></div>
+      <div class="stat"><small>رسائل في الطابور</small><b>${a.queuedMessages ?? '—'}</b><small>${a.providerConnected ? 'واتساب مربوط والإرسال فعلي' : 'لسه تجهيز/محاكاة — واتساب مش مربوط'}</small></div>
+      <div class="stat"><small>مكالمات AI مجدولة</small><b>${a.scheduledCalls ?? '—'}</b><small>${a.callsProviderConnected ? 'مزود المكالمات مربوط' : 'لسه في الطابور — مزود المكالمات مش مربوط'}</small></div>
+      <div class="stat"><small>آخر تشغيل</small><b style="font-size:1.05rem;line-height:1.7">${esc(fmtWhen(a.lastRunAt))}</b><small>${a.lastRunAt ? 'اتجهزت ' + (a.lastProcessed || 0) + ' رسالة مستحقة' : 'هيشتغل مع أول حاجة مستحقة'}</small></div>
+      <div class="stat"><small>أقرب حاجة مجدولة</small><b style="font-size:1.05rem;line-height:1.7">${a.nextScheduledAt ? esc(fmtWhen(a.nextScheduledAt)) : 'مفيش حاجة مجدولة دلوقتي'}</b></div>
+    </div>
+  </div>
+  <p class="muted" style="margin-bottom:20px">كل قاعدة تقدر تشغلها أو توقفها وتعدل نصها وتوقيتها. المتغيرات المتاحة في النص: <b dir="ltr">{name} {doctor} {service} {date} {time} {clinic} {code} {complaint} {address}</b></p>
   <div class="auto-grid">
   ${DB.automations.map((a) => `<article class="auto-card">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
@@ -904,7 +991,7 @@ function vSettings() {
     <div class="panel"><h3>🔌 الربط والتكاملات</h3>
       <p class="muted">مفاتيح مكالمات AI وواتساب والدفع والبريد والذكاء الاصطناعي وجوجل والتخزين كلها في صفحة واحدة مخصصة، بشرح كل خانة واختبار اتصال.</p>
       <div class="int-status-grid" style="margin-top:15px">
-        ${Object.entries(INT_LABELS).map(([k, label]) => `<button class="int-status" onclick="render('integrations')"><span>${label}</span>${connBadge(s.integrationStatus[k])}</button>`).join('')}
+        ${Object.entries(INT_LABELS).map(([k, label]) => `<button class="int-status" data-act="goto-integrations"><span>${label}</span>${connBadge(s.integrationStatus[k])}</button>`).join('')}
       </div>
     </div>
   </div></div>
@@ -945,4 +1032,11 @@ function bSettings() {
   });
 }
 
-if (localStorage.getItem('adminToken')) enterAdmin(); else showLogin();
+(function bootAdmin() {
+  const hint = sessionHint();
+  if (hint) enterAdmin();
+  else {
+    const hadHint = (() => { try { return !!(localStorage.getItem('adminSession') || localStorage.getItem('adminToken')); } catch (e) { return false; } })();
+    showLogin(hadHint ? 'انتهت جلستك، سجل دخولك تاني.' : '');
+  }
+})();
