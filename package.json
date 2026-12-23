@@ -4,6 +4,10 @@
   "private": true,
   "description": "لؤلؤ لطب الأسنان — موقع عيادة أسنان عربي بحجز ذكي وأوتوميشن ومكالمات AI ولوحة تحكم كاملة",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "22.x"
+  }
 }
