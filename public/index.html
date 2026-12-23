@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="لؤلؤ لطب الأسنان">
 <meta property="og:description" content="ابتسامة تليق بيك، من غير ألم ومن غير انتظار. احجز موعدك أونلاين.">
-<meta property="og:image" content="/logo.svg">
+<meta property="og:image" content="/img/banner-hero-desktop.svg">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/styles.css">
 </head>
@@ -21,6 +21,7 @@
     </a>
     <nav class="nav" id="nav">
       <a href="#services">خدماتنا</a>
+      <a href="#why">ليه لؤلؤ؟</a>
       <a href="#doctors">أطباؤنا</a>
       <a href="#offers">العروض</a>
       <a href="#results">نتائجنا</a>
@@ -38,11 +39,15 @@
 <main id="top">
   <!-- Hero -->
   <section class="hero">
-    <div class="hero-bg" aria-hidden="true"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span></div>
-    <div class="container hero-grid">
+    <picture class="hero-banner" aria-hidden="true">
+      <source media="(max-width: 760px)" srcset="/img/banner-hero-mobile.svg">
+      <img src="/img/banner-hero-desktop.svg" alt="" fetchpriority="high">
+    </picture>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="container hero-inner">
       <div class="hero-copy reveal">
-        <span class="pill">✦ عيادة أسنان رقمية في التجمع الخامس</span>
-        <h1>ابتسامة صحيـة…<br><span class="grad">بثقة تدوم</span></h1>
+        <span class="pill pill-glass">✦ عيادة أسنان رقمية في التجمع الخامس</span>
+        <h1>ابتسامة صحيـة…<br><span class="grad-gold">بثقة تدوم</span></h1>
         <p class="hero-sub">زراعة وتقويم وتجميل ابتسامة بأحدث تقنيات التصميم الرقمي، وحجز ذكي: تأكيد فوري على واتساب، تذكير قبل موعدك، ومكالمة تأكيد لطيفة — من غير انتظار ومن غير ألم.</p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href="#booking">احجز موعدك الآن</a>
@@ -53,18 +58,13 @@
           <span>✨ <b data-count="3500">0</b>+ زرعة ناجحة</span>
           <span>😊 <b data-count="12000">0</b>+ ابتسامة</span>
         </div>
-      </div>
-      <div class="hero-media reveal">
-        <div class="hero-img">
-          <img src="/img/hero.svg" alt="طبيب أسنان يفحص مريضة في عيادة حديثة">
+        <div class="hero-chips">
+          <span>📅 تأكيد واتساب فوري</span>
+          <span>🤖 مكالمة تأكيد AI قبل موعدك</span>
+          <span>🛡️ أدوات معقمة لكل مريض</span>
         </div>
-        <div class="float-card fc1"><span class="fc-ic">📅</span><div><b>حجزك اتأكد</b><small>رسالة واتساب + تذكير قبل الموعد</small></div></div>
-        <div class="float-card fc2"><span class="fc-ic">🤖</span><div><b>مكالمة تأكيد AI</b><small>نأكد معاك الموعد قبلها بيوم</small></div></div>
-        <div class="float-card fc3"><span class="fc-ic">🛡️</span><div><b>تعقيم أوروبي</b><small>أدوات معقمة لكل مريض</small></div></div>
       </div>
-    </div>
-    <div class="container">
-      <div class="stats-bar reveal">
+      <div class="stats-bar stats-glass reveal">
         <div><b><span data-count="14">0</span>+</b><span>سنة خبرة</span></div>
         <div><b><span data-count="12000">0</span>+</b><span>مريض وثق فينا</span></div>
         <div><b><span data-count="3500">0</span>+</b><span>زرعة ناجحة</span></div>
@@ -85,6 +85,46 @@
     </div>
   </section>
 
+  <!-- Specialty banners -->
+  <section class="section section-banners" id="specialties">
+    <div class="container">
+      <div class="sec-head reveal">
+        <span class="pill pill-light">تخصصات تفرق في النتيجة</span>
+        <h2>علاج متخصص… <span class="grad">مش خدمة واحدة لكل الحالات</span></h2>
+        <p>كل حالة ليها دكتورها المتخصص وخطتها المكتوبة قبل ما تبدأ، بسعر واضح ومتابعة بعد الجلسة.</p>
+      </div>
+      <div class="banner-grid">
+        <article class="banner-card reveal">
+          <img src="/img/banner-implants.svg" alt="استشارة زراعة أسنان بخطة رقمية ثلاثية الأبعاد" loading="lazy">
+          <div class="banner-card-body">
+            <span class="banner-tag">زراعة الأسنان</span>
+            <h3>سن ثابت يرجعلك المضغ والثقة</h3>
+            <p>تخطيط رقمي ثلاثي الأبعاد، زرعات معتمدة، وإمكانية تركيب مؤقت في نفس اليوم للحالات المناسبة بعد تقييم الدكتور. تقسيط على دفعات واضحة.</p>
+            <button class="btn btn-gold" data-book-service="srv1">احجز استشارة زراعة</button>
+          </div>
+        </article>
+        <article class="banner-card reveal">
+          <img src="/img/banner-smile.svg" alt="تقويم شفاف وتصميم ابتسامة تجميلية" loading="lazy">
+          <div class="banner-card-body">
+            <span class="banner-tag">تقويم وتصميم ابتسامة</span>
+            <h3>شوف ابتسامتك قبل ما تبدأ</h3>
+            <p>تقويم شفاف ومعدني وقشرة تجميلية بتصميم رقمي تشوف نتيجته المتوقعة الأول، ومتابعة شهرية وتذكير بكل مرحلة.</p>
+            <button class="btn btn-gold" data-book-service="srv2">احجز استشارة تقويم</button>
+          </div>
+        </article>
+        <article class="banner-card reveal">
+          <img src="/img/banner-kids.svg" alt="طفل سعيد في كرسي أسنان الأطفال مع الطبيبة" loading="lazy">
+          <div class="banner-card-body">
+            <span class="banner-tag">أسنان الأطفال</span>
+            <h3>زيارة دكتور من غير خوف</h3>
+            <p>تعامل هادئ وتدريجي مع طفلك، فلورايد وحشو وخلع لبني عند الحاجة، وتقرير وتعليمات توصلك على واتساب بعد الزيارة.</p>
+            <button class="btn btn-gold" data-book-service="srv9">احجز لطفلك</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- Automation -->
   <section class="section section-dark" id="automation">
     <div class="container">
@@ -93,6 +133,14 @@
         <h2>من أول حجزك… لحد ما تطمن بعد العلاج</h2>
         <p>نظامنا بيشتغل معاك خطوة بخطوة، عشان ما تنساش موعدك ولا تفضل قلقان بعد الجلسة.</p>
       </div>
+      <figure class="wide-banner reveal">
+        <img src="/img/banner-automation.svg" alt="استقبال العيادة الذكي وتأكيد الحجز من الموبايل" loading="lazy">
+        <figcaption>
+          <h3>حجزك بيتحرك لوحده… وانت مطمن</h3>
+          <p>تأكيد فوري على واتساب، تنبيه للدكتور بحالتك قبل زيارتك، مكالمة تأكيد لطيفة قبل الموعد، ومتابعة بعد العلاج — كل ده تلقائيًا من غير ما تتصل وتستنى.</p>
+          <div class="hero-chips"><span>✅ تأكيد فوري</span><span>📞 مكالمة تأكيد</span><span>⏰ تذكير قبل الموعد</span><span>💚 متابعة بعد العلاج</span></div>
+        </figcaption>
+      </figure>
       <div class="steps-grid">
         <article class="step reveal"><span class="step-num">1</span><h3>احجز في دقيقة</h3><p>اختار الخدمة والدكتور والموعد الفاضي فعلًا من جدول العيادة، من موبايلك في أي وقت.</p></article>
         <article class="step reveal"><span class="step-num">2</span><h3>تأكيد فوري واتساب</h3><p>يوصلك تأكيد برقم الحجز والعنوان، والدكتور نفسه يوصله تنبيه بحالتك وشكواك قبل ما تيجي.</p></article>
@@ -114,6 +162,46 @@
     </div>
   </section>
 
+  <!-- Why us -->
+  <section class="section" id="why">
+    <div class="container">
+      <div class="split reveal">
+        <div class="split-img"><img src="/img/banner-whyus.svg" alt="فريق أطباء عيادة لؤلؤ في الاستقبال" loading="lazy"></div>
+        <div class="split-copy">
+          <span class="pill pill-light">ليه عيادة لؤلؤ؟</span>
+          <h2>رعاية طبية منظمة… <span class="grad">من أول رسالة لحد المتابعة</span></h2>
+          <p>هدفنا إن تجربتك تبقى واضحة ومريحة: تعرف هتعمل ايه، هيكلف كام، وموعدك امتى بالضبط — قبل ما تقعد على الكرسي.</p>
+          <ul class="feature-list">
+            <li><b>خطة علاج مكتوبة وسعر واضح</b><span>قبل بداية أي علاج، ومن غير إضافات مفاجئة.</span></li>
+            <li><b>مواعيد دقيقة من غير انتظار طويل</b><span>حجز بموعد فاضي فعليًا من جدول الدكتور، وتذكير قبله.</span></li>
+            <li><b>تقسيط على الزراعة والتقويم</b><span>دفعات واضحة على مدة العلاج، تتفق عليها من الأول.</span></li>
+            <li><b>متابعة بعد كل جلسة</b><span>رسالة ومكالمة اطمئنان وتعليمات مكتوبة على واتساب.</span></li>
+            <li><b>ملف طبي محفوظ وخصوصية</b><span>حالتك وخطتك وزياراتك مسجلة ومتاحة للدكتور المعالج فقط.</span></li>
+          </ul>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#booking">احجز موعدك</a>
+            <a class="btn btn-wa" id="whyWa" target="_blank" rel="noopener" href="https://wa.me/201001234567">💬 اسألنا على واتساب</a>
+          </div>
+        </div>
+      </div>
+      <div class="split split-rev reveal">
+        <div class="split-img"><img src="/img/banner-tech.svg" alt="مجهر علاج جذور وأدوات معقمة مغلفة في العيادة" loading="lazy"></div>
+        <div class="split-copy">
+          <span class="pill pill-light">تكنولوجيا وتعقيم وسلامة</span>
+          <h2>دقة في العلاج… <span class="grad">ومعايير تعقيم صارمة</span></h2>
+          <p>بنستثمر في أجهزة بتخلي العلاج أدق وأريح، وفي إجراءات سلامة ما فيهاش تهاون.</p>
+          <ul class="feature-list">
+            <li><b>علاج جذور بالمجهر</b><span>رؤية مكبرة لقنوات الجذر لتنظيف وحشو أدق.</span></li>
+            <li><b>مسح وتصميم رقمي</b><span>بصمة رقمية وتصميم ابتسامة وتركيبات من غير عجينة مزعجة.</span></li>
+            <li><b>أدوات مغلفة معقمة لكل مريض</b><span>تتفتح قدامك، ودورة تعقيم موثقة للأدوات القابلة لإعادة الاستخدام.</span></li>
+            <li><b>تصوير وتشخيص قبل القرار</b><span>أشعة وتقييم كامل قبل أي إجراء كبير، وشرح للبدائل.</span></li>
+          </ul>
+          <a class="btn btn-ghost" href="#services">شوف خدماتنا وأسعارها</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Offers -->
   <section class="section section-mint" id="offers">
     <div class="container">
@@ -122,6 +210,14 @@
         <h2>عروض الفترة دي</h2>
         <p>باقات مدروسة وتقسيط على الزراعة والتقويم، من غير مفاجآت في السعر.</p>
       </div>
+      <figure class="wide-banner wide-banner-light reveal">
+        <img src="/img/banner-offers.svg" alt="ابتسامة مشرقة بعد تبييض الأسنان" loading="lazy">
+        <figcaption>
+          <h3>ابتسامتك تستاهل… والعروض بتسهلها</h3>
+          <p>باقات كشف وتنظيف وتبييض، وتقسيط على الزراعة والتقويم. الأسعار النهائية وخطة الدفع بتتكتب لك قبل ما تبدأ، والعروض لفترة محدودة وحسب تقييم الحالة.</p>
+          <a class="btn btn-gold" href="#booking">احجز واستفيد من العرض</a>
+        </figcaption>
+      </figure>
       <div class="offers-grid" id="offersGrid"></div>
     </div>
   </section>
@@ -206,6 +302,20 @@
         <button class="btn btn-primary btn-lg btn-block" id="bkSubmit" type="submit">تأكيد الحجز</button>
         <p class="bk-note">بالضغط على تأكيد الحجز، هيوصلك تأكيد على واتساب، ومكالمة تأكيد من مساعدنا الذكي قبل الموعد بيوم.</p>
       </form>
+    </div>
+  </section>
+
+  <!-- Emergency -->
+  <section class="emergency-band">
+    <div class="container emergency-in reveal">
+      <div>
+        <h2>ألم مفاجئ؟ ضرس مكسور؟ تورم؟</h2>
+        <p>كلمنا على واتساب أو التليفون وهنحاول نلاقي لك أقرب موعد طارئ في نفس اليوم حسب المتاح. لو فيه نزيف ما بيقفش أو تورم بيزيد بسرعة أو حرارة، توجه لأقرب طوارئ فورًا.</p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-wa btn-lg" id="emergWa" target="_blank" rel="noopener" href="https://wa.me/201001234567">💬 واتساب الطوارئ</a>
+        <a class="btn btn-gold btn-lg" href="#booking">احجز أقرب موعد</a>
+      </div>
     </div>
   </section>
 

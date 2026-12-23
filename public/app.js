@@ -35,7 +35,7 @@ function render() {
   const s = DATA.settings;
   document.title = s.clinicName + ' | زراعة وتقويم وتجميل ابتسامة';
   const wa = 'https://wa.me/' + s.whatsapp + '?text=' + encodeURIComponent('أهلًا ' + s.clinicName + '، حابب أحجز موعد.');
-  ['heroWa', 'waFloat'].forEach((id) => { const el = document.getElementById(id); if (el) el.href = wa; });
+  ['heroWa', 'waFloat', 'whyWa', 'emergWa'].forEach((id) => { const el = document.getElementById(id); if (el) el.href = wa; });
   $('#headerPhone').href = 'tel:+' + s.whatsapp;
   $('#headerPhone span').textContent = s.phone;
   $('#cAddress').textContent = s.address; $('#fAddress').textContent = s.address;
