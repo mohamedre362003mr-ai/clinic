@@ -1,7 +1,14 @@
 'use strict';
 /* لؤلؤ لطب الأسنان — zero-dependency Node backend.
-   Run: node server.js  (PORT env optional, default 3000)
-   Data persists in data/db.json (seeded on first run). */
+   Local:  node server.js  (PORT env optional, default 3000)
+   Vercel: api/index.js re-exports `handler` from this file as a serverless
+           function; static files in public/ are served by Vercel directly.
+   Storage: if SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set, the whole
+           system state lives in Supabase Postgres (table clinic_state,
+           see supabase-clinic.sql) so bookings/admin edits survive
+           serverless restarts. Otherwise data/db.json is used locally
+           (on Vercel without Supabase that falls back to /tmp — EPHEMERAL,
+           data WILL be lost; see README). */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +17,17 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
-const DATA_FILE = process.env.DATA_FILE || path.join(ROOT, 'data', 'db.json');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_KEY);
+const DATA_FILE = process.env.DATA_FILE || (process.env.VERCEL && !USE_SUPABASE
+  ? '/tmp/clinic-db.json'
+  : path.join(ROOT, 'data', 'db.json'));
+if (process.env.VERCEL && !USE_SUPABASE) {
+  console.warn('[clinic] WARNING: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set — ' +
+    'using ephemeral /tmp storage. Bookings, patients and integration keys WILL be lost. ' +
+    'Set both env vars in Vercel (see README).');
+}
 
 const uid = (p) => p + '_' + crypto.randomBytes(6).toString('hex');
 const nowISO = () => new Date().toISOString();
@@ -172,20 +189,100 @@ function seed() {
   };
 }
 
-/* ---------------- DB ---------------- */
-let db;
-function loadDB() {
-  try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
-  catch (e) { db = seed(); saveDB(); }
+/* ---------------- DB ----------------
+   One state document for the whole clinic. On Supabase every API request
+   reloads the fresh row first (never trust a warm instance's memory) and
+   writes back with an optimistic-concurrency guard on updated_at: if
+   another instance saved in between, the write matches 0 rows, we reload
+   and transparently re-run the request against the fresh state instead
+   of silently overwriting the other instance's booking/edit. A failed
+   Supabase call surfaces as a clear 503 — success is never faked. */
+let db = null;
+let loadedUpdatedAt = null;   // updated_at of the row `db` was loaded from
+let saveConflict = false;     // set by saveDB() when the guard trips
+
+function dbUnavailable() {
+  return { code: 503, msg: 'قاعدة البيانات مش متاحة حاليًا، فمقدرناش نحفظ أو نقرأ البيانات. حاول تاني بعد لحظات، ولو المشكلة استمرت راجع ربط Supabase في إعدادات الاستضافة.' };
 }
-function saveDB() {
-  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DATA_FILE);
+async function supabaseREST(method, query, body, prefer) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 10000);
+  let r;
+  try {
+    r = await fetch(SUPABASE_URL + '/rest/v1/clinic_state' + query, {
+      method,
+      signal: ctl.signal,
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (e) {
+    console.error('[clinic] Supabase unreachable:', e && e.name);
+    throw dbUnavailable();
+  } finally { clearTimeout(t); }
+  const text = await r.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch (e) { /* non-JSON error page */ }
+  if (!r.ok) {
+    console.error('[clinic] Supabase REST error, status', r.status);
+    throw dbUnavailable();
+  }
+  return json;
 }
-loadDB();
-const sessions = new Map();
+async function loadFreshDB() {
+  if (!USE_SUPABASE) {
+    if (!db) {
+      try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
+      catch (e) { db = seed(); await saveDB(); }
+    }
+    return;
+  }
+  const rows = await supabaseREST('GET', '?id=eq.main&select=data,updated_at');
+  if (Array.isArray(rows) && rows.length && rows[0].data && rows[0].data.settings) {
+    db = rows[0].data;
+    loadedUpdatedAt = rows[0].updated_at;
+    return;
+  }
+  if (Array.isArray(rows) && rows.length) throw dbUnavailable(); // row exists but malformed
+  // First run ever: seed, insert-if-absent, then read back whoever won the race.
+  const seeded = seed();
+  await supabaseREST('POST', '?on_conflict=id',
+    { id: 'main', data: seeded, updated_at: new Date().toISOString() },
+    'resolution=ignore-duplicates,return=representation');
+  const again = await supabaseREST('GET', '?id=eq.main&select=data,updated_at');
+  if (!Array.isArray(again) || !again.length || !again[0].data || !again[0].data.settings) throw dbUnavailable();
+  db = again[0].data;
+  loadedUpdatedAt = again[0].updated_at;
+}
+async function saveDB() {
+  if (!USE_SUPABASE) {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+    fs.renameSync(tmp, DATA_FILE);
+    return;
+  }
+  // Strictly increasing timestamp so the concurrency guard can never
+  // compare equal across two saves inside the same millisecond.
+  const prevMs = loadedUpdatedAt ? Date.parse(loadedUpdatedAt) : 0;
+  const nextUpdatedAt = new Date(Math.max(Date.now(), prevMs + 1)).toISOString();
+  const rows = await supabaseREST('PATCH',
+    '?id=eq.main&updated_at=eq.' + encodeURIComponent(loadedUpdatedAt || ''),
+    { data: db, updated_at: nextUpdatedAt },
+    'return=representation');
+  if (!Array.isArray(rows) || rows.length === 0) {
+    // Another instance saved first — do NOT overwrite it. The request
+    // wrapper reloads fresh state and re-runs this request.
+    saveConflict = true;
+    throw { code: 409, conflict: true, msg: 'البيانات اتحدثت من مكان تاني في نفس اللحظة، حاول تاني.' };
+  }
+  loadedUpdatedAt = rows[0].updated_at || nextUpdatedAt;
+}
 const byId = (arr, id) => arr.find((x) => x.id === id);
 const doctorName = (id) => (byId(db.doctors, id) || {}).name || 'الدكتور';
 const serviceName = (id) => (byId(db.services, id) || {}).name || 'الكشف';
@@ -286,7 +383,7 @@ function slotsFor(doctorId, date) {
   }
   return out;
 }
-function createBooking(input, source) {
+async function createBooking(input, source) {
   const name = String(input.patientName || input.name || '').trim();
   const phone = cleanPhone(input.phone);
   const { doctorId, serviceId, date, time } = input;
@@ -312,7 +409,7 @@ function createBooking(input, source) {
   };
   db.bookings.unshift(b);
   onBookingCreated(b);
-  saveDB();
+  await saveDB();
   return b;
 }
 function publicBooking(b) {
@@ -327,16 +424,37 @@ function sendJSON(res, code, obj) {
   res.end(body);
 }
 function readBody(req) {
+  if (req._parsedBody !== undefined) return Promise.resolve(req._parsedBody);
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (c) => { data += c; if (data.length > 2e6) reject({ code: 413, msg: 'طلب كبير' }); });
-    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject({ code: 400, msg: 'بيانات غير صحيحة' }); } });
+    req.on('end', () => { try { req._parsedBody = data ? JSON.parse(data) : {}; resolve(req._parsedBody); } catch (e) { reject({ code: 400, msg: 'بيانات غير صحيحة' }); } });
     req.on('error', reject);
   });
 }
+/* Stateless admin token: expiry + HMAC. Works across serverless instances
+   with no shared session store. Secret: SESSION_SECRET env if set, else the
+   Supabase service key, else the admin password hash (so changing the admin
+   password invalidates old tokens). The secret itself never leaves the server. */
+function sessionSecret() {
+  return process.env.SESSION_SECRET || SUPABASE_KEY || (db && db.settings.admin.passHash) || 'clinic-dev-secret';
+}
+function makeAdminToken() {
+  const exp = String(Date.now() + 86400000);
+  const sig = crypto.createHmac('sha256', sessionSecret()).update(exp + '.' + db.settings.admin.email).digest('hex');
+  return exp + '.' + sig;
+}
 function isAdmin(req) {
   const token = req.headers['x-admin-token'] || (req.headers.cookie || '').split(';').map((s) => s.trim()).find((s) => s.startsWith('admin_token='))?.slice(12);
-  return token && sessions.has(token);
+  if (!token || !db) return false;
+  const dot = token.indexOf('.');
+  if (dot < 1) return false;
+  const exp = token.slice(0, dot);
+  if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
+  const expect = crypto.createHmac('sha256', sessionSecret()).update(exp + '.' + db.settings.admin.email).digest('hex');
+  const a = Buffer.from(token.slice(dot + 1));
+  const b = Buffer.from(expect);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 function publicSettings() {
   const s = db.settings;
@@ -418,6 +536,9 @@ async function api(req, res, url) {
   const p = url.pathname;
   const method = req.method;
   try {
+    if (p === '/api/health' && method === 'GET') {
+      return sendJSON(res, 200, { ok: true, storage: USE_SUPABASE ? 'supabase' : 'file', persistent: USE_SUPABASE });
+    }
     if (p === '/api/public/bootstrap' && method === 'GET') {
       return sendJSON(res, 200, {
         settings: publicSettings(),
@@ -434,14 +555,14 @@ async function api(req, res, url) {
       return sendJSON(res, 200, { slots: slotsFor(doctorId, date), dateLabel: fmtDate(date) });
     }
     if (p === '/api/bookings' && method === 'POST') {
-      const b = createBooking(await readBody(req), 'website');
+      const b = await createBooking(await readBody(req), 'website');
       return sendJSON(res, 201, { booking: publicBooking(b), message: 'تم استلام حجزك، وهيوصلك تأكيد على واتساب.' });
     }
     if (p === '/api/waitlist' && method === 'POST') {
       const body = await readBody(req);
       if (!body.name || cleanPhone(body.phone).length < 10) return sendJSON(res, 400, { error: 'اكتب الاسم ورقم الموبايل' });
       const w = { id: uid('wl'), name: String(body.name).trim(), phone: cleanPhone(body.phone), doctorId: body.doctorId || '', serviceId: body.serviceId || '', date: body.date || '', note: String(body.note || '').slice(0, 300), status: 'waiting', createdAt: nowISO() };
-      db.waitlist.unshift(w); saveDB();
+      db.waitlist.unshift(w); await saveDB();
       return sendJSON(res, 201, { ok: true, message: 'دخلت قائمة الانتظار، وهنكلمك أول ما يفضى موعد مناسب.' });
     }
     if (p === '/api/bookings/track' && method === 'GET') {
@@ -456,7 +577,7 @@ async function api(req, res, url) {
       const b = db.bookings.find((x) => x.code === String(body.code || '').trim().toUpperCase() && cleanPhone(x.phone) === cleanPhone(body.phone));
       if (!b) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
       if (['completed', 'cancelled'].includes(b.status)) return sendJSON(res, 400, { error: 'الحجز ده لا يمكن إلغاؤه' });
-      b.status = 'cancelled'; onBookingStatus(b, 'cancelled'); saveDB();
+      b.status = 'cancelled'; onBookingStatus(b, 'cancelled'); await saveDB();
       return sendJSON(res, 200, { booking: publicBooking(b) });
     }
     /* ---- Admin auth ---- */
@@ -466,16 +587,15 @@ async function api(req, res, url) {
       if (String(body.email || '').trim().toLowerCase() !== a.email.toLowerCase() || hashPass(a.salt, String(body.password || '')) !== a.passHash) {
         return sendJSON(res, 401, { error: 'بيانات الدخول غير صحيحة' });
       }
-      const token = crypto.randomBytes(24).toString('hex');
-      sessions.set(token, Date.now());
+      const token = makeAdminToken();
       res.setHeader('Set-Cookie', 'admin_token=' + token + '; HttpOnly; Path=/; Max-Age=86400; SameSite=Lax');
       return sendJSON(res, 200, { ok: true, token });
     }
     if (p.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return sendJSON(res, 401, { error: 'سجل دخول الأدمن الأول' });
       if (p === '/api/admin/logout' && method === 'POST') {
-        const token = req.headers['x-admin-token'];
-        if (token) sessions.delete(token);
+        // Stateless token: the client drops it; clear the cookie too.
+        res.setHeader('Set-Cookie', 'admin_token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
         return sendJSON(res, 200, { ok: true });
       }
       if (p === '/api/admin/dashboard' && method === 'GET') return sendJSON(res, 200, dashboard());
@@ -488,7 +608,7 @@ async function api(req, res, url) {
         });
       }
       if (p === '/api/admin/bookings' && method === 'POST') {
-        const b = createBooking(await readBody(req), 'admin');
+        const b = await createBooking(await readBody(req), 'admin');
         return sendJSON(res, 201, { booking: publicBooking(b) });
       }
       const statusMatch = p.match(/^\/api\/admin\/bookings\/([^/]+)\/status$/);
@@ -503,7 +623,7 @@ async function api(req, res, url) {
         }
         b.status = body.status;
         onBookingStatus(b, body.status);
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { booking: publicBooking(b) });
       }
       const rescheduleMatch = p.match(/^\/api\/admin\/bookings\/([^/]+)\/reschedule$/);
@@ -516,7 +636,7 @@ async function api(req, res, url) {
         b.date = body.date; b.time = body.time; b.status = 'confirmed';
         queueMessage('rescheduled', 'whatsapp', b.phone, b.patientName,
           'أهلًا ' + b.patientName + '، تم تعديل موعدك في ' + db.settings.clinicName + ' ليكون ' + fmtDate(b.date) + ' الساعة ' + fmtTime(b.time) + ' مع ' + doctorName(b.doctorId) + '. رقم الحجز ' + b.code + '.', b.id);
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { booking: publicBooking(b) });
       }
       if (p === '/api/admin/settings' && method === 'PUT') {
@@ -545,7 +665,7 @@ async function api(req, res, url) {
         }
         if (body.adminEmail) s.admin.email = String(body.adminEmail).trim();
         if (body.content) db.content = body.content;
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { settings: maskedSettings() });
       }
       if (p === '/api/admin/integrations/test' && method === 'POST') {
@@ -576,7 +696,7 @@ async function api(req, res, url) {
         }
         db.settings.integrationTests = db.settings.integrationTests || {};
         db.settings.integrationTests[svc] = { ok, msg, mode, at: nowISO() };
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { ok, msg, mode, status: integrationStatus()[svc] });
       }
       if (p === '/api/admin/automation/run' && method === 'POST') {
@@ -589,12 +709,12 @@ async function api(req, res, url) {
           if (m.status === 'queued' && new Date(m.scheduledFor).getTime() <= now) { m.status = 'sent_simulated'; m.sentAt = nowISO(); msgs++; }
         });
         const dueCalls = db.calls.filter((c) => c.status === 'scheduled' && new Date(c.scheduledFor).getTime() <= now).length;
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { ok: true, messagesProcessed: msgs, callsDue: dueCalls, providerConnected: integrationStatus().whatsapp.connected });
       }
       if (p === '/api/admin/seed/clear' && method === 'POST') {
         for (const k of ['patients', 'bookings', 'invoices', 'packages', 'waitlist']) db[k] = db[k].filter((x) => !x.seed);
-        saveDB();
+        await saveDB();
         return sendJSON(res, 200, { ok: true });
       }
       const collMatch = p.match(/^\/api\/admin\/([a-z]+)(?:\/([^/]+))?$/);
@@ -612,7 +732,7 @@ async function api(req, res, url) {
             db.counters.invoice += 1; item.number = 'INV-' + db.counters.invoice;
             item.date = body.date || dateStr(Date.now());
           }
-          db[coll].unshift(item); saveDB();
+          db[coll].unshift(item); await saveDB();
           return sendJSON(res, 201, { item });
         }
         const item = byId(db[coll], id);
@@ -625,11 +745,11 @@ async function api(req, res, url) {
             item.status = item.paid >= item.total ? 'paid' : item.paid > 0 ? 'partial' : 'unpaid';
           }
           if (coll === 'calls' && body.status && body.status !== 'scheduled') { item.attempts = (item.attempts || 0) + 1; item.completedAt = nowISO(); }
-          saveDB();
+          await saveDB();
           return sendJSON(res, 200, { item });
         }
         if (method === 'DELETE') {
-          db[coll] = db[coll].filter((x) => x.id !== id); saveDB();
+          db[coll] = db[coll].filter((x) => x.id !== id); await saveDB();
           return sendJSON(res, 200, { ok: true });
         }
       }
@@ -641,12 +761,41 @@ async function api(req, res, url) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+/* Serialize API requests inside one instance so the shared in-memory state
+   can never be mutated by two requests at once; across instances the
+   Supabase updated_at guard + retry below gives the same guarantee. */
+let apiQueue = Promise.resolve();
+function runApiExclusive(req, res, url) {
+  const task = async () => {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      saveConflict = false;
+      try { await loadFreshDB(); }
+      catch (e) { return sendJSON(res, e.code || 503, { error: e.msg || 'قاعدة البيانات مش متاحة حاليًا، حاول تاني.' }); }
+      // Buffer the response so a save-conflict can re-run the whole request
+      // against fresh state instead of answering from stale state.
+      const captured = { status: 200, headers: {}, body: '' };
+      const fakeRes = {
+        setHeader(k, v) { captured.headers[k] = v; },
+        writeHead(code, headers) { captured.status = code; Object.assign(captured.headers, headers || {}); },
+        end(chunk) { if (chunk) captured.body += chunk; },
+      };
+      await api(req, fakeRes, url);
+      if (saveConflict && attempt < 3) continue; // reload + re-run, body is cached
+      for (const [k, v] of Object.entries(captured.headers)) res.setHeader(k, v);
+      res.writeHead(captured.status);
+      return res.end(captured.body);
+    }
+  };
+  apiQueue = apiQueue.then(task, task);
+  return apiQueue;
+}
+
+async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
+  if (url.pathname.startsWith('/api/')) return runApiExclusive(req, res, url);
   let filePath = url.pathname === '/' ? '/index.html' : url.pathname === '/admin' ? '/admin.html' : url.pathname;
   filePath = path.normalize(path.join(PUBLIC, filePath));
   if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
@@ -659,5 +808,11 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
-});
-server.listen(PORT, () => console.log('لؤلؤ لطب الأسنان شغال على http://localhost:' + PORT + '  |  الأدمن: /admin'));
+}
+
+if (require.main === module) {
+  const server = http.createServer(handler);
+  server.listen(PORT, () => console.log('لؤلؤ لطب الأسنان شغال على http://localhost:' + PORT + '  |  الأدمن: /admin' +
+    (USE_SUPABASE ? '  |  التخزين: Supabase' : '  |  التخزين: ملف محلي ' + DATA_FILE)));
+}
+module.exports = { handler };
