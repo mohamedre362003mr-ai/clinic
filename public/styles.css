@@ -472,3 +472,57 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal);bo
   .brand-text strong{font-size:1.3rem}
   .wa-head-text small{font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 }
+
+/* ===== Header + logo lockup fix: one-line name, spaced LULU DENTAL under it,
+   6-item nowrap nav, compact actions, readable glass bar over the banner ===== */
+.header{padding:10px 0;background:rgba(255,255,255,.86);backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);border-bottom:1px solid rgba(220,235,232,.8);transition:background .35s,box-shadow .35s}
+.header.scrolled{padding:10px 0;background:rgba(255,255,255,.96);box-shadow:0 10px 30px rgba(7,59,76,.13)}
+.header .container{width:min(1340px,96%)}
+.header-in{gap:22px;flex-wrap:nowrap}
+.brand{flex:none;gap:12px;min-width:0}
+.brand img{width:50px;height:50px;flex:none}
+.brand-text{display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.25;white-space:nowrap}
+.brand-text strong{font-size:1.3rem;font-weight:900;color:var(--deep);white-space:nowrap;line-height:1.25}
+.brand-text small{display:block;font-size:.62rem;font-weight:800;letter-spacing:.34em;color:var(--teal);white-space:nowrap;line-height:1.2;text-align:right}
+.brand-light .brand-text strong{color:#fff}
+.brand-light .brand-text small{color:#9FD8D0}
+.nav{flex:none;gap:26px;font-size:1rem}
+.nav a{white-space:nowrap;padding:6px 0}
+.header-actions{flex:none;gap:9px}
+.header-actions .btn{white-space:nowrap}
+.header-actions .btn-sm{padding:9px 17px;font-size:.93rem}
+.wa-head-text{display:flex;flex-direction:column;gap:2px}
+.wa-head-text b{white-space:nowrap;line-height:1.3}
+.wa-head-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1360px){
+  .nav{gap:19px;font-size:.96rem}
+  #headerPhone .phone-num{display:none}
+  #headerPhone{padding:9px 13px}
+}
+@media (max-width:1120px){
+  #headerPhone{display:none}
+  .brand-text strong{font-size:1.18rem}
+  .brand img{width:46px;height:46px}
+  .nav{gap:16px;font-size:.94rem}
+}
+@media (max-width:1024px){
+  .nav{position:fixed;top:84px;inset-inline:3%;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;padding:14px;gap:2px;transform:translateY(-14px);opacity:0;pointer-events:none;transition:.3s;z-index:59}
+  .nav a{padding:12px 16px;border-radius:12px;font-size:1.02rem}
+  .nav a:hover{background:var(--mint)}
+  .nav a::after{display:none}
+  .nav.open{transform:none;opacity:1;pointer-events:auto}
+  .burger{display:grid;place-items:center;flex:none}
+}
+@media (max-width:620px){
+  .header,.header.scrolled{padding:8px 0}
+  .header .container{width:94%}
+  .header-in{gap:10px}
+  .brand{gap:9px}
+  .brand img{width:42px;height:42px}
+  .brand-text{gap:2px}
+  .brand-text strong{font-size:1.08rem}
+  .brand-text small{display:block;font-size:.54rem;letter-spacing:.3em}
+  #accountBtn{padding:8px 12px;font-size:.85rem}
+  .burger{width:42px;height:42px}
+  .nav{top:74px}
+}

@@ -156,3 +156,10 @@ tr:hover td{background:#FAFDFC}
 html,body{overflow-x:clip}
 input::placeholder{color:#9AB3B9}
 .secret-row input::placeholder{direction:rtl;text-align:right}
+
+/* Logo lockup: one-line name + spaced LULU DENTAL under it (same as site header) */
+.brand{gap:12px}
+.brand img{width:48px;height:48px;object-fit:contain;flex:none}
+.brand-text{display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.25;white-space:nowrap}
+.brand-text strong{font-size:1.18rem;font-weight:900;white-space:nowrap;line-height:1.25}
+.brand-text small{display:block;font-size:.6rem;font-weight:800;letter-spacing:.32em;color:#7FD1C7;text-align:right;white-space:nowrap;line-height:1.2}
