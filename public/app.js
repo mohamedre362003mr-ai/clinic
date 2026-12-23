@@ -2,7 +2,7 @@
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => Number(n || 0).toLocaleString('ar-EG') + ' ج.م';
+const money = (n) => Number(n || 0).toLocaleString('en-US') + ' ج.م';
 const ICONS = { implant: '🦷', braces: '😬', smile: '✨', sparkle: '💎', root: '🌿', fill: '🩹', crown: '👑', clean: '🫧', kid: '🧒', surgery: '⚕️' };
 let DATA = null;
 let PATIENT = null;
@@ -20,11 +20,11 @@ async function api(path, opts) {
 function revealInit() {
   const io = new IntersectionObserver((es) => {
     es.filter((e) => e.isIntersecting).forEach((e, i) => {
-      e.target.style.transitionDelay = Math.min(i, 5) * 90 + 'ms';
+      e.target.style.transitionDelay = Math.min(i, 3) * 45 + 'ms';
       e.target.classList.add('in'); io.unobserve(e.target);
-      setTimeout(() => { e.target.style.transitionDelay = ''; }, 1400);
+      setTimeout(() => { e.target.style.transitionDelay = ''; }, 900);
     });
-  }, { threshold: .1, rootMargin: '0px 0px -6% 0px' });
+  }, { threshold: 0, rootMargin: '0px 0px 32% 0px' });
   $$('.reveal:not(.in)').forEach((el) => io.observe(el));
 }
 function countersInit() {
@@ -33,13 +33,73 @@ function countersInit() {
     io.unobserve(e.target);
     const target = +e.target.dataset.count; const t0 = performance.now();
     const tick = (t) => {
-      const p = Math.min(1, (t - t0) / 1500);
-      e.target.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('ar-EG');
+      const p = Math.min(1, (t - t0) / 1100);
+      e.target.textContent = (p >= 1 ? target : Math.round(target * (1 - Math.pow(1 - p, 3)))).toLocaleString('en-US');
       if (p < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }), { threshold: .4 });
+  }), { threshold: 0, rootMargin: '0px 0px 18% 0px' });
   $$('[data-count]').forEach((el) => io.observe(el));
+}
+
+/* Mobile carousels: arrows centred on the track, one card per tap, dots,
+   disabled at both ends. RTL: content flows leftwards, scrollLeft goes
+   negative in modern browsers, so "next" scrolls by -step. */
+function carouselInit() {
+  $$('[data-carousel]').forEach((track) => {
+    if (track.dataset.carReady) return;
+    track.dataset.carReady = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'carousel-wrap';
+    track.parentNode.insertBefore(wrap, track);
+    wrap.appendChild(track);
+    const mk = (cls, glyph, label) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'car-btn ' + cls; b.textContent = glyph;
+      b.setAttribute('aria-label', label); wrap.appendChild(b); return b;
+    };
+    const prev = mk('car-prev', '›', 'السابق');
+    const next = mk('car-next', '‹', 'التالي');
+    const dots = document.createElement('div');
+    dots.className = 'car-dots'; dots.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(dots);
+    const items = () => [...track.children];
+    const step = () => { const it = items()[0]; return it ? it.getBoundingClientRect().width + 14 : track.clientWidth * .85; };
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      const x = Math.abs(track.scrollLeft);
+      prev.disabled = x <= 4;
+      next.disabled = x >= max - 4;
+      wrap.classList.toggle('car-static', max <= 4);
+      const n = items().length;
+      if (dots.children.length !== n) dots.innerHTML = items().map(() => '<span></span>').join('');
+      const idx = Math.max(0, Math.min(n - 1, Math.round(x / Math.max(1, step()))));
+      [...dots.children].forEach((d, i) => d.classList.toggle('on', i === idx));
+    };
+    next.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+    prev.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+    let raf = 0;
+    track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+    new MutationObserver(update).observe(track, { childList: true });
+    window.addEventListener('resize', update);
+    update(); setTimeout(update, 700);
+  });
+}
+/* Keep the WhatsApp float off booking cards and under/away from modals. */
+function waFloatGuard() {
+  const booking = document.getElementById('booking');
+  const sync = () => {
+    const modalOpen = $$('.modal').some((m) => !m.classList.contains('hidden'));
+    document.body.classList.toggle('hide-wa', modalOpen || document.body.dataset.bookingInView === '1');
+  };
+  if (booking && 'IntersectionObserver' in window) {
+    new IntersectionObserver((es) => es.forEach((e) => {
+      document.body.dataset.bookingInView = e.isIntersecting ? '1' : '';
+      sync();
+    }), { threshold: .08 }).observe(booking);
+  }
+  $$('.modal').forEach((m) => new MutationObserver(sync).observe(m, { attributes: true, attributeFilter: ['class'] }));
+  sync();
 }
 function render() {
   const s = DATA.settings;
@@ -70,7 +130,7 @@ function render() {
   const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   $('#doctorsGrid').innerHTML = DATA.doctors.map((d) => `
     <article class="doctor-card reveal">
-      <div class="doc-img"><img src="${esc(d.photo)}" alt="${esc(d.name)}" loading="lazy"></div>
+      <div class="doc-img"><img src="${esc(d.photo)}" alt="${esc(d.name)}" loading="lazy" decoding="async"></div>
       <div class="doc-body">
         <h3>${esc(d.name)}</h3><div class="doc-title">${esc(d.title)}</div>
         <div class="doc-meta"><span>⭐ ${d.rating} (${d.reviews} تقييم)</span><span>خبرة ${d.exp} سنة</span></div>
@@ -90,11 +150,11 @@ function render() {
     </article>`).join('');
 
   $('#galleryGrid').innerHTML = DATA.content.gallery.map((g) => `
-    <figure class="gallery-card reveal"><img src="${esc(g.img)}" alt="${esc(g.title)}" loading="lazy"><figcaption>${esc(g.title)}</figcaption></figure>`).join('');
+    <figure class="gallery-card reveal"><img src="${esc(g.img)}" alt="${esc(g.title)}" loading="lazy" decoding="async"><figcaption>${esc(g.title)}</figcaption></figure>`).join('');
 
   $('#testiTrack').innerHTML = DATA.content.testimonials.map((t) => `
     <article class="testi-card">
-      <img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">
+      <img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy" decoding="async">
       <div class="stars">${'★'.repeat(t.stars || 5)}</div>
       <p>“${esc(t.text)}”</p><b>${esc(t.name)}</b><small>${esc(t.service)}</small>
     </article>`).join('');
@@ -116,12 +176,12 @@ function render() {
   renderBookingPickers();
   $$('[data-book-service]').forEach((b) => b.addEventListener('click', () => { selectService(b.dataset.bookService); scrollToBooking(); }));
   $$('[data-book-doctor]').forEach((b) => b.addEventListener('click', () => { selectDoctor(b.dataset.bookDoctor); scrollToBooking(); }));
-  revealInit(); countersInit(); testiInit();
+  revealInit(); countersInit(); testiInit(); carouselInit();
 }
 function scrollToBooking() { document.getElementById('booking').scrollIntoView({ behavior: 'smooth' }); }
 
 function renderBookingPickers() {
-  $('#serviceChips').innerHTML = DATA.services.map((s) => `<button type="button" class="chip ${bk.serviceId === s.id ? 'on' : ''}" data-srv="${s.id}">${ICONS[s.icon] || '🦷'} ${esc(s.name)}</button>`).join('');
+  $('#serviceChips').innerHTML = DATA.services.map((s) => `<button type="button" class="chip ${bk.serviceId === s.id ? 'on' : ''}" data-srv="${s.id}"><span class="chip-name">${ICONS[s.icon] || '🦷'} ${esc(s.name)}</span><small class="chip-meta"><span class="num" dir="ltr">${Number(s.price || 0).toLocaleString('en-US')}</span> ج.م · ${s.duration || 30} دقيقة</small></button>`).join('');
   $$('#serviceChips .chip').forEach((c) => c.addEventListener('click', () => selectService(c.dataset.srv)));
   $('#doctorPick').innerHTML = DATA.doctors.map((d) => `
     <button type="button" class="doc-pick ${bk.doctorId === d.id ? 'on' : ''}" data-doc="${d.id}">
@@ -445,7 +505,7 @@ $('#wlSubmit').addEventListener('click', submitWaitlist);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
 $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
 
-revealInit(); countersInit();
+revealInit(); countersInit(); carouselInit(); waFloatGuard();
 initPatient();
 api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); })
   .catch(() => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:90px;inset-inline:16px;background:#FDECEC;color:#A12B2B;padding:14px;border-radius:14px;text-align:center;font-weight:800;z-index:99">حصلت مشكلة في تحميل البيانات، حدّث الصفحة أو كلمنا واتساب.</div>'); });

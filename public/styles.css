@@ -526,3 +526,160 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal);bo
   .burger{width:42px;height:42px}
   .nav{top:74px}
 }
+
+/* ===== Mobile hero rebuild + banner scroll stability =====
+   Causes fixed: infinite hero zoom (crop kept changing), reveal that started
+   after entering with scale+stagger (banner morphed on arrival), lazy banner
+   images popping in, stats/trust over faces, bidi-broken counter numbers. */
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-banner img{animation:none!important;transform:none!important}
+.reveal{transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.banner-card,.wide-banner,.split-img{background:linear-gradient(160deg,#0B4A5C,#062E3D)}
+.banner-card{height:540px;min-height:0}
+.split-img{height:520px;min-height:0}
+.banner-card img,.wide-banner img,.split-img img,.gallery-card img,.doctor-card .doc-img img{transition:none}
+@media (hover:hover) and (pointer:fine){
+  .banner-card:hover img{transform:scale(1.025);transition:transform .8s ease}
+  .gallery-card:hover img{transform:scale(1.04);transition:transform .6s ease}
+  .doctor-card:hover .doc-img img{transform:scale(1.04);transition:transform .6s ease}
+}
+@media (hover:none){
+  .service-card:hover,.doctor-card:hover,.offer-card:hover,.step:hover,.btn-primary:hover,.btn-wa:hover{transform:none}
+}
+.hero-inner{min-height:0;padding:164px 0 44px;justify-content:flex-start}
+.hero-stats{position:relative;padding-bottom:54px}
+@media (max-width:980px){
+  .banner-card{height:460px}
+  .split-img{height:380px}
+  .hero-inner{padding-top:140px}
+}
+@media (max-width:760px){
+  .reveal{transform:translateY(8px);transition-duration:.45s}
+  /* Hero: copy on clean gradient, then the vertical banner as its own card
+     (5/4 crop at 72% keeps both faces fully visible), then stats below. */
+  .hero{display:flex;flex-direction:column;background:linear-gradient(180deg,#062E3D 0%,#073B4C 48%,#0A4A5C 100%);padding:0 0 26px}
+  .hero-shade{display:none}
+  .hero-inner{order:1;min-height:0;padding:102px 0 20px}
+  .hero-copy{max-width:none}
+  .hero-copy .pill{font-size:.8rem;padding:5px 13px;margin-bottom:12px}
+  .hero-copy h1{font-size:clamp(2.05rem,9.6vw,2.6rem);line-height:1.3}
+  .hero .hero-sub{font-size:1rem;line-height:1.85;margin:14px 0 20px;max-width:none}
+  .sub-extra{display:none}
+  .hero-cta{flex-wrap:nowrap;gap:10px}
+  .hero-cta .btn{flex:1 1 0;min-width:0;padding:13px 10px;font-size:.96rem}
+  .hero-trust{gap:8px 18px;margin-top:18px;font-size:.9rem}
+  .hero-banner{order:2;position:relative;inset:auto;z-index:0;width:min(92%,560px);margin:6px auto 0;aspect-ratio:5/4;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 50px rgba(0,0,0,.35);background:#0B4A5C}
+  .hero-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+  .hero-stats{order:3;padding:18px 0 0}
+  .stats-glass{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);backdrop-filter:none}
+  .stats-bar{padding:20px 8px;gap:16px 6px}
+  .stats-bar b{font-size:1.42rem}
+  .banner-card{height:440px}
+  .split-img{height:320px}
+  .wide-banner{min-height:480px}
+}
+@media (max-width:620px){
+  body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .mobile-book-bar{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .mobile-book-bar .btn{padding:12px 20px;font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .hero-copy>*{animation:none!important}
+}
+
+/* Hero card height fix (old 100svh rule beat aspect-ratio) + 360px header fit */
+@media (max-width:760px){
+  .hero-banner{height:auto}
+}
+@media (max-width:400px){
+  .header-in{gap:8px}
+  .brand{gap:8px}
+  .brand img{width:38px;height:38px}
+  .brand-text strong{font-size:1rem}
+  .brand-text small{font-size:.5rem;letter-spacing:.26em}
+  #accountBtn{padding:8px 9px;font-size:.8rem}
+  .burger{width:40px;height:40px}
+}
+/* Contrast: account bar sits on a light mint card -> dark identity text, never inherited white */
+.account-bar{background:#E1F3F0;border-color:rgba(14,124,134,.5);color:var(--deep)}
+.account-bar #accountBarText{color:var(--deep)}
+
+/* ===== Mobile carousels (desktop grids untouched) ===== */
+.carousel-wrap{position:relative}
+.car-btn,.car-dots{display:none}
+.chip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:start}
+.chip-meta{font-size:.78rem;font-weight:700;color:var(--muted)}
+.chip.on .chip-meta{color:#E6FFFA}
+body.hide-wa .wa-float,body.hide-wa .wa-popup{opacity:0;pointer-events:none;transform:translateY(16px)}
+.wa-float{transition:opacity .3s,transform .3s}
+@media (max-width:760px){
+  .services-grid,.offers-grid,.doctors-grid,.gallery-grid,.banner-grid,.steps-grid,.feature-list,.chip-grid,.doctor-pick{
+    display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:14px;
+    padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-padding-inline:2px}
+  .services-grid::-webkit-scrollbar,.offers-grid::-webkit-scrollbar,.doctors-grid::-webkit-scrollbar,.gallery-grid::-webkit-scrollbar,.banner-grid::-webkit-scrollbar,.steps-grid::-webkit-scrollbar,.feature-list::-webkit-scrollbar,.chip-grid::-webkit-scrollbar,.doctor-pick::-webkit-scrollbar{display:none}
+  .services-grid>*{flex:0 0 84%;scroll-snap-align:start}
+  .offers-grid>*{flex:0 0 86%;scroll-snap-align:start}
+  .doctors-grid>*{flex:0 0 82%;scroll-snap-align:start}
+  .gallery-grid>*{flex:0 0 84%;scroll-snap-align:start}
+  .banner-grid>*{flex:0 0 86%;scroll-snap-align:start}
+  .steps-grid>*{flex:0 0 84%;scroll-snap-align:start}
+  .feature-list{margin-bottom:20px}
+  .feature-list>li{flex:0 0 84%;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;padding-inline-start:54px;box-shadow:var(--shadow-sm)}
+  .feature-list>li::before{inset-inline-start:16px;top:18px}
+  .service-card p,.doc-body p{min-height:0}
+  .doctor-card .doc-img{height:240px}
+  /* Booking pickers: compact horizontal cards */
+  .chip-grid{gap:10px}
+  .chip-grid>.chip{flex:0 0 62%;scroll-snap-align:start;border-radius:18px;padding:13px 16px}
+  .chip-name{font-size:1rem;font-weight:800;white-space:nowrap}
+  .doctor-pick{gap:10px}
+  .doctor-pick>.doc-pick{flex:0 0 78%;scroll-snap-align:start;padding:12px 14px}
+  .doc-pick img{width:56px;height:56px}
+  .doc-pick b,.doc-pick small{white-space:nowrap}
+  /* Arrows: vertically centred on the carousel, in the side margin */
+  .car-btn{display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);z-index:6;
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.96);
+    color:var(--deep);font-size:1.45rem;line-height:1;cursor:pointer;box-shadow:0 8px 22px rgba(7,59,76,.22);font-family:inherit;padding:0 0 3px}
+  .car-prev{inset-inline-start:-9px}
+  .car-next{inset-inline-end:-9px}
+  .car-btn:disabled{opacity:.32;pointer-events:none}
+  .car-dots{display:flex;justify-content:center;gap:6px;margin-top:2px}
+  .car-dots span{width:7px;height:7px;border-radius:99px;background:#BCD8D3;transition:.25s}
+  .car-dots span.on{width:22px;background:var(--teal)}
+  .carousel-wrap.car-static .car-btn,.carousel-wrap.car-static .car-dots{display:none}
+  /* No reveal morphing inside horizontal tracks */
+  .carousel-wrap .reveal{opacity:1;transform:none;transition:none}
+  /* Testimonials: side arrows at mid-height, dots stay below */
+  .testi-wrap{position:relative}
+  .testi-card{padding:30px 44px}
+  .testi-nav{margin-top:14px}
+  .testi-nav button{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:38px;height:38px;
+    background:rgba(255,255,255,.96);box-shadow:0 8px 22px rgba(7,59,76,.2);color:var(--deep);font-size:1.15rem}
+  #testiPrev{inset-inline-start:-9px}
+  #testiNext{inset-inline-end:-9px}
+  .wa-float{width:54px;height:54px}
+}
+
+/* ===== Contrast pass: every text/background pair >= WCAG AA ===== */
+.btn-primary,.chip.on,.bk-label span,.feature-list li::before{background:linear-gradient(135deg,#0A5E6E,#0E7C86)}
+.btn-wa{background:#0C7A40}
+.wa-float,.wa-form button{background:#0C7A40}
+.stars{color:#9A6206}
+.grad{background:linear-gradient(90deg,#0A5E6E,#0B8577);-webkit-background-clip:text;background-clip:text}
+.link-btn{color:var(--teal-dark)}
+.book-link:hover{color:var(--teal-dark)}
+input::placeholder,textarea::placeholder{color:#5A737C;opacity:1}
+.slot:disabled{color:#54656C;background:#EEF2F2;opacity:1}
+.wa-head{background:linear-gradient(120deg,#064E46,#075E54)}
+.car-dots span,.testi-dots span{background:#7FA8A1}
+.car-dots span.on,.testi-dots span.on{background:var(--teal-dark)}
+.auth-tabs button{color:#47616B}
+.faq-a,.bk-note,.auth-note,.muted{color:#4E6771}
+@media (max-width:760px){
+  .services-grid,.offers-grid,.doctors-grid,.gallery-grid,.banner-grid,.steps-grid,.feature-list,.chip-grid,.doctor-pick{flex-wrap:nowrap}
+}
+body.hide-wa .wa-float,body.hide-wa .wa-popup{opacity:0!important;visibility:hidden;pointer-events:none;animation:none!important;transform:translateY(16px)}
+.carousel-wrap{min-width:0;max-width:100%}
+[data-carousel]{max-width:100%}
+.split>*,.booking-grid>*,.contact-grid>*{min-width:0}

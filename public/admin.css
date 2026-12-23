@@ -163,3 +163,10 @@ input::placeholder{color:#9AB3B9}
 .brand-text{display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.25;white-space:nowrap}
 .brand-text strong{font-size:1.18rem;font-weight:900;white-space:nowrap;line-height:1.25}
 .brand-text small{display:block;font-size:.6rem;font-weight:800;letter-spacing:.32em;color:#7FD1C7;text-align:right;white-space:nowrap;line-height:1.2}
+
+/* Contrast pass (same AA rules as site) */
+.btn-primary,#sideNav button.on,.avatar{background:linear-gradient(135deg,#0A5E6E,#0E7C86)}
+input::placeholder,textarea::placeholder{color:#5A737C;opacity:1}
+.conn-off{color:#54656C}
+.help,.muted{color:#4E6771}
+button:disabled,.btn:disabled{color:#54656C;background:#EEF2F2;opacity:1;cursor:not-allowed}
