@@ -29,6 +29,8 @@
       <a href="#results">نتائجنا</a>
       <a href="#faq">الأسئلة</a>
       <a href="#contact">تواصل</a>
+      <a class="nav-extra" href="tel:+201039266807">📞 اتصل بينا: <span dir="ltr">0103 926 6807</span></a>
+      <a class="nav-extra nav-extra-book" href="#booking">📅 احجز موعدك</a>
     </nav>
     <div class="header-actions">
       <a class="btn btn-ghost btn-sm hide-mobile" id="headerPhone" href="tel:+201039266807" aria-label="اتصل بالعيادة 01039266807">📞 <span class="phone-num" dir="ltr">0103 926 6807</span></a>
@@ -304,7 +306,7 @@
           <div class="form-grid">
             <input id="bkName" placeholder="الاسم بالكامل *" autocomplete="name">
             <input id="bkPhone" inputmode="tel" placeholder="رقم الموبايل (واتساب) *" autocomplete="tel">
-            <textarea id="bkComplaint" rows="2" placeholder="بتشتكي من ايه؟ (اختياري — بيوصل للدكتور قبل زيارتك)"></textarea>
+            <textarea id="bkComplaint" rows="2" required aria-required="true" placeholder="بتشتكي من ايه؟ * (لازم تكتب حالتك — بتوصل للدكتور قبل زيارتك)"></textarea>
           </div>
         </div>
         <p class="form-error hidden" id="bkError"></p>

@@ -170,3 +170,49 @@ input::placeholder,textarea::placeholder{color:#5A737C;opacity:1}
 .conn-off{color:#54656C}
 .help,.muted{color:#4E6771}
 button:disabled,.btn:disabled{color:#54656C;background:#EEF2F2;opacity:1;cursor:not-allowed}
+
+/* ===== Phone parity: every desktop column/button visible, no hidden info =====
+   Tables become stacked cards with a label per field (data-label set in
+   admin.js from the thead), so complaint/status/actions are never off-screen
+   behind horizontal scroll. */
+@media (max-width:760px){
+  .topbar{flex-wrap:wrap;gap:10px;padding:12px 14px}
+  .topbar h2{font-size:1.25rem;flex:1 1 auto}
+  .top-actions{flex-wrap:wrap}
+  .top-actions .btn-ghost{display:inline-flex}
+  .top-actions .btn{padding:8px 14px;font-size:.88rem}
+  .cards{grid-template-columns:repeat(2,1fr);gap:12px}
+  .stat{padding:16px}
+  .stat b{font-size:1.45rem}
+  .panel{padding:18px 14px}
+  .toolbar input,.toolbar select{flex:1 1 100%;min-width:0}
+  .toolbar .btn{flex:1 1 auto}
+  .list-row{flex-wrap:wrap}
+  .bars{gap:6px}
+  .int-status-grid{grid-template-columns:1fr 1fr}
+  .auto-grid{grid-template-columns:1fr}
+  .modal-card{padding:24px 18px}
+  .patient-head{flex-wrap:wrap}
+
+  .table-wrap{overflow:visible;border:none;background:transparent;border-radius:0}
+  .panel:has(>.table-wrap){padding:14px;background:#F7FBFA}
+  table{display:block;min-width:0;background:transparent}
+  thead{display:none}
+  tbody{display:grid;gap:12px}
+  tbody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 14px;box-shadow:0 4px 14px rgba(7,59,76,.05)}
+  tbody tr:hover td{background:transparent}
+  td{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start;padding:9px 0;border-top:1px solid #EDF4F2;font-size:.95rem;overflow-wrap:anywhere}
+  td:first-child{border-top:none}
+  td::before{content:attr(data-label);font-weight:900;color:var(--deep);font-size:.86rem;padding-top:1px}
+  td:not([data-label]){grid-template-columns:minmax(0,1fr)}
+  td:not([data-label])::before{content:none}
+  td .cell-val{min-width:0;overflow-wrap:anywhere}
+  td .row-actions{gap:8px}
+  td .icon-btn{padding:8px 14px}
+}
+@media (max-width:400px){
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  td{grid-template-columns:92px minmax(0,1fr);gap:10px}
+  .int-status-grid{grid-template-columns:1fr}
+}
+@media (max-width:960px){.top-actions .btn-ghost{display:inline-flex}}

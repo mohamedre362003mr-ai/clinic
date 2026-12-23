@@ -249,12 +249,14 @@ async function submitBooking(e) {
   if (!bk.serviceId) return bkError('اختار الخدمة الأول');
   if (!bk.doctorId) return bkError('اختار الدكتور');
   if (!bk.date || !bk.time) return bkError('اختار اليوم والموعد الفاضي');
+  const complaint = $('#bkComplaint').value.trim();
+  if (complaint.length < 2) { bkError('اكتب بتشتكي من ايه عشان الدكتور يعرف حالتك قبل الزيارة'); $('#bkComplaint').focus(); return; }
   const name = PATIENT.name; const phone = PATIENT.phone;
   const btn = $('#bkSubmit'); btn.disabled = true; btn.textContent = 'بنثبت حجزك…';
   try {
     const { booking } = await api('/api/bookings', {
       method: 'POST',
-      body: JSON.stringify({ patientName: name, phone, doctorId: bk.doctorId, serviceId: bk.serviceId, date: bk.date, time: bk.time, complaint: $('#bkComplaint').value.trim() }),
+      body: JSON.stringify({ patientName: name, phone, doctorId: bk.doctorId, serviceId: bk.serviceId, date: bk.date, time: bk.time, complaint }),
     });
     $('#sucName').textContent = booking.patientName.split(' ')[0];
     $('#sucDetails').innerHTML = `

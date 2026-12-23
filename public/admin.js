@@ -80,6 +80,7 @@ function render(sec) {
   $('#secTitle').textContent = TITLES[sec];
   const fn = { dashboard: vDashboard, bookings: vBookings, patients: vPatients, doctors: vDoctors, services: vServices, invoices: vInvoices, packages: vPackages, messages: vMessages, calls: vCalls, automations: vAutomations, integrations: vIntegrations, waitlist: vWaitlist, reports: vReports, settings: vSettings }[sec];
   $('#content').innerHTML = fn();
+  annotateTables($('#content'));
   bindSection(sec);
   window.scrollTo({ top: 0 });
 }
@@ -89,9 +90,23 @@ function bindSection(sec) {
 }
 
 /* ---------- Modal form builder ---------- */
+function annotateTables(root) {
+  $$('table', root).forEach((t) => {
+    const heads = $$('thead th', t).map((th) => th.textContent.trim());
+    $$('tbody tr', t).forEach((tr) => [...tr.children].forEach((td, i) => {
+      if (heads[i]) td.dataset.label = heads[i];
+      if (!td.querySelector(':scope > .cell-val')) {
+        const s = document.createElement('span'); s.className = 'cell-val';
+        while (td.firstChild) s.appendChild(td.firstChild);
+        td.appendChild(s);
+      }
+    }));
+  });
+}
 function openModal(title, bodyHtml) {
   $('#modalTitle').textContent = title;
   $('#modalBody').innerHTML = bodyHtml;
+  annotateTables($('#modalBody'));
   $('#modal').classList.remove('hidden');
 }
 function closeModal() { $('#modal').classList.add('hidden'); }
@@ -176,7 +191,7 @@ function vDashboard() {
   <div class="panel">
     <div class="panel-head"><h3>حجوزات النهاردة</h3><button class="btn btn-primary btn-sm" onclick="bookingModal()">+ حجز جديد</button></div>
     ${d.todayList.length ? `<div class="table-wrap"><table><thead><tr><th>الموعد</th><th>المريض</th><th>الدكتور</th><th>الخدمة</th><th>الشكوى</th><th>الحالة</th></tr></thead>
-      <tbody>${d.todayList.map((b) => `<tr><td><b>${esc(b.timeLabel)}</b></td><td>${esc(b.patientName)}<br><small class="muted" dir="ltr">${esc(b.phone)}</small></td><td>${esc(b.doctorName)}</td><td>${esc(b.serviceName)}</td><td>${esc(b.complaint || '—')}</td><td>${badge(b.status)}</td></tr>`).join('')}</tbody></table></div>`
+      <tbody>${d.todayList.map((b) => `<tr><td><b>${esc(b.timeLabel)}</b></td><td><b>${esc(b.patientName)}</b><br><small class="muted" dir="ltr">${esc(b.phone)}</small>${b.patientEmail ? `<br><small class="muted" dir="ltr">${esc(b.patientEmail)}</small>` : ''}</td><td>${esc(b.doctorName)}</td><td>${esc(b.serviceName)}</td><td>${esc(b.complaint || '—')}</td><td>${badge(b.status)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">مفيش حجوزات النهاردة لسه — شارك رابط الحجز أو ضيف حجز يدوي.</p>'}
   </div>
   <div class="panel">
@@ -200,7 +215,7 @@ function vBookings() {
   let list = DB.bookings.filter((b) =>
     (!bkFilter.status || b.status === bkFilter.status) &&
     (!bkFilter.date || b.date === bkFilter.date) &&
-    (!bkFilter.q || (b.patientName + b.phone + b.code + b.doctorName + b.serviceName).includes(bkFilter.q)));
+    (!bkFilter.q || (b.patientName + b.phone + (b.patientEmail || '') + b.code + b.doctorName + b.serviceName + (b.complaint || '')).includes(bkFilter.q)));
   return `
   <div class="toolbar">
     <input id="bkQ" placeholder="🔎 ابحث باسم المريض أو الموبايل أو كود الحجز" value="${esc(bkFilter.q)}">
@@ -212,7 +227,7 @@ function vBookings() {
   <table><thead><tr><th>الموعد</th><th>المريض</th><th>الدكتور / الخدمة</th><th>الشكوى</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
   ${list.map((b) => `<tr>
     <td><b>${esc(b.dateLabel)}</b><br>${esc(b.timeLabel)}<br><small class="muted">${esc(b.code)}</small></td>
-    <td><b>${esc(b.patientName)}</b><br><small dir="ltr">${esc(b.phone)}</small></td>
+    <td><b>${esc(b.patientName)}</b><br><small dir="ltr">${esc(b.phone)}</small>${b.patientEmail ? `<br><small class="muted" dir="ltr">${esc(b.patientEmail)}</small>` : ''}</td>
     <td>${esc(b.doctorName)}<br><small class="muted">${esc(b.serviceName)}</small></td>
     <td style="max-width:220px">${esc(b.complaint || '—')}</td>
     <td>${badge(b.status)}</td>

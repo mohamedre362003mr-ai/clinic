@@ -792,3 +792,40 @@ section[id]{scroll-margin-top:82px}
   .feature-list{margin-bottom:0}
   .split-copy>.btn{margin-top:16px}
 }
+
+/* ===== Phone parity + centred mobile footer =====
+   Nothing informative is desktop-only: hero chips and the full hero
+   sub-sentence show on phones too, and the footer contact column
+   (address/phone/hours) is back, centred under the quick actions. */
+@media (max-width:760px){
+  .hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .hero-chips span{font-size:.82rem;padding:7px 12px}
+  .sub-extra{display:inline}
+}
+@media (max-width:620px){
+  .footer{padding:38px 0 0}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:28px 18px;padding-bottom:26px}
+  .footer-brand{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .footer-brand .brand{flex-direction:column;align-items:center;justify-content:center;gap:9px;width:fit-content;margin-inline:auto;text-align:center}
+  .footer-brand .brand img{width:56px;height:56px;margin-inline:auto}
+  .footer-brand .brand-text{align-items:center;text-align:center;gap:4px}
+  .footer-brand .brand-text strong{font-size:1.35rem;text-align:center}
+  .footer-brand .brand-text small{display:block;font-size:.62rem;letter-spacing:.34em;padding-inline-start:.34em;text-align:center}
+  .footer-brand p{margin:12px auto 0;max-width:320px;text-align:center}
+  .footer-quick{grid-column:1/-1;display:block;text-align:center}
+  .footer-quick-btns{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:9px}
+  .footer-quick-btn{min-height:48px;padding:11px 6px}
+  .footer-quick-meta{display:none}
+  .footer-col{text-align:center}
+  .footer-col h4{text-align:center;margin-bottom:12px}
+  .footer-col ul{justify-items:center;gap:8px}
+  .footer-col li{text-align:center}
+  .footer-contact{display:block;grid-column:1/-1;text-align:center;border-top:1px solid rgba(255,255,255,.1);padding-top:20px}
+  .footer-contact ul{justify-items:center;gap:7px}
+  .footer-bottom{text-align:center;padding:16px 0 20px}
+}
+.nav-extra{display:none}
+@media (max-width:1024px){
+  .nav-extra{display:block;font-weight:900;color:var(--teal-dark)}
+  .nav-extra-book{color:#fff;background:linear-gradient(135deg,#0A5E6E,#0E7C86);border-radius:12px;text-align:center;margin-top:8px}
+}
