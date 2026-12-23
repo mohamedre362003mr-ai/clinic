@@ -30,6 +30,7 @@
     </nav>
     <div class="header-actions">
       <a class="btn btn-ghost btn-sm hide-mobile" id="headerPhone" href="tel:+201001234567">📞 <span dir="ltr">0100 123 4567</span></a>
+      <button class="btn btn-ghost btn-sm" id="accountBtn" type="button">👤 دخول / حسابي</button>
       <a class="btn btn-primary btn-sm" href="#booking">احجز موعدك</a>
       <button class="burger" id="burger" aria-label="القائمة">☰</button>
     </div>
@@ -276,6 +277,10 @@
       </div>
 
       <form class="booking-card reveal" id="bookingForm" novalidate>
+        <div class="account-bar" id="accountBar">
+          <span id="accountBarText">🔐 الحجز بحساب مريض عشان توصلك التأكيدات وتشوف حجوزاتك وتتابعها من حسابك.</span>
+          <button class="btn btn-gold btn-sm" id="accountBarBtn" type="button">دخول / إنشاء حساب</button>
+        </div>
         <div class="bk-step">
           <label class="bk-label"><span>1</span> اختار الخدمة</label>
           <div class="chip-grid" id="serviceChips"></div>
@@ -300,7 +305,7 @@
         </div>
         <p class="form-error hidden" id="bkError"></p>
         <button class="btn btn-primary btn-lg btn-block" id="bkSubmit" type="submit">تأكيد الحجز</button>
-        <p class="bk-note">بالضغط على تأكيد الحجز، هيوصلك تأكيد على واتساب، ومكالمة تأكيد من مساعدنا الذكي قبل الموعد بيوم.</p>
+        <p class="bk-note">الحجز بيتم بحسابك المسجل، وهيوصلك تأكيد على واتساب ومكالمة تأكيد من مساعدنا الذكي قبل الموعد بيوم. تقدر تشوف حجوزاتك وتلغي القادم منها من «حسابي».</p>
       </form>
     </div>
   </section>
@@ -390,6 +395,50 @@
 
 <a class="wa-float" id="waFloat" target="_blank" rel="noopener" href="https://wa.me/201001234567" aria-label="واتساب العيادة">💬</a>
 <div class="mobile-book-bar"><a class="btn btn-primary btn-block" href="#booking">📅 احجز موعدك الآن</a></div>
+
+
+<div class="modal hidden" id="authModal" role="dialog" aria-modal="true">
+  <div class="modal-card auth-card">
+    <button class="modal-x" data-close aria-label="إغلاق">✕</button>
+    <div class="auth-logo"><img src="/logo.svg" alt="" width="58" height="58"></div>
+    <h3 id="authTitle">حساب المريض</h3>
+    <p class="auth-sub">اعمل حسابك في ثواني عشان تحجز وتتابع حجوزاتك وتوصلك التأكيدات على واتساب.</p>
+    <div class="auth-tabs">
+      <button type="button" id="tabRegister" class="on">إنشاء حساب</button>
+      <button type="button" id="tabLogin">تسجيل دخول</button>
+    </div>
+    <form id="registerForm" class="auth-form" novalidate>
+      <input id="regName" placeholder="الاسم بالكامل *" autocomplete="name">
+      <input id="regEmail" type="email" placeholder="البريد الإلكتروني *" autocomplete="email" dir="ltr" style="text-align:left">
+      <input id="regPhone" inputmode="tel" placeholder="رقم الفون (واتساب) *" autocomplete="tel" dir="ltr" style="text-align:left">
+      <input id="regPass" type="password" placeholder="كلمة السر (8 حروف على الأقل) *" autocomplete="new-password">
+      <p class="form-error hidden" id="regError"></p>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="regSubmit">إنشاء الحساب ومتابعة الحجز</button>
+      <p class="auth-note">عندك حساب؟ <button type="button" class="auth-link" id="goLogin">سجل دخولك</button></p>
+    </form>
+    <form id="loginForm" class="auth-form hidden" novalidate>
+      <input id="logEmail" type="email" placeholder="البريد الإلكتروني *" autocomplete="email" dir="ltr" style="text-align:left">
+      <input id="logPass" type="password" placeholder="كلمة السر *" autocomplete="current-password">
+      <p class="form-error hidden" id="logError"></p>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="logSubmit">تسجيل الدخول ومتابعة الحجز</button>
+      <p class="auth-note">لسه ما عندكش حساب؟ <button type="button" class="auth-link" id="goRegister">اعمل حساب جديد</button></p>
+      <p class="auth-note muted">نسيت كلمة السر؟ استرجاعها بالبريد هيتفعل مع ربط خدمة البريد قريبًا — لحد وقتها كلمنا واتساب وهنعيد تعيينها لك بعد التأكد من بياناتك.</p>
+    </form>
+  </div>
+</div>
+
+<div class="modal hidden" id="myBookingsModal" role="dialog" aria-modal="true">
+  <div class="modal-card auth-card my-bookings-card">
+    <button class="modal-x" data-close aria-label="إغلاق">✕</button>
+    <h3>حسابي وحجوزاتي</h3>
+    <div id="myPatientInfo" class="my-patient-info"></div>
+    <div id="myBookingsList" class="my-bookings-list"><p class="muted">بنحمل حجوزاتك…</p></div>
+    <div class="my-actions">
+      <a class="btn btn-primary" href="#booking" id="myNewBooking">حجز جديد</a>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">تسجيل خروج</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal hidden" id="successModal" role="dialog" aria-modal="true">
   <div class="modal-card">

@@ -268,7 +268,7 @@ function rescheduleModal(id) {
 /* ---------- Patients ---------- */
 let patQ = '';
 function vPatients() {
-  const list = DB.patients.filter((p) => !patQ || (p.name + p.phone).includes(patQ));
+  const list = DB.patients.filter((p) => !patQ || (p.name + p.phone + (p.email || '')).includes(patQ));
   return `
   <div class="toolbar">
     <input id="patQ" placeholder="🔎 ابحث باسم المريض أو الموبايل" value="${esc(patQ)}">
@@ -280,7 +280,7 @@ function vPatients() {
     const bks = DB.bookings.filter((b) => b.patientId === p.id);
     const next = bks.filter((b) => ['pending', 'confirmed'].includes(b.status)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
     return `<tr>
-    <td><b>${esc(p.name)}</b><br><small dir="ltr">${esc(p.phone)}</small>${p.seed ? ' <span class="badge-st st-pending">تجريبي</span>' : ''}</td>
+    <td><b>${esc(p.name)}</b>${p.account ? ' <span class="badge-st st-confirmed">👤 صاحب حساب</span>' : ''}<br><small dir="ltr">${esc(p.phone)}</small>${p.email ? '<br><small dir="ltr">' + esc(p.email) + '</small>' : ''}${p.seed ? ' <span class="badge-st st-pending">تجريبي</span>' : ''}</td>
     <td>${p.age || '—'} ${esc(p.gender || '')}</td>
     <td>${p.allergies ? '⚠️ ' + esc(p.allergies) : '—'}${p.conditions ? '<br>' + esc(p.conditions) : ''}</td>
     <td>${(p.visits || []).length}</td>
@@ -303,6 +303,7 @@ function patientFields() {
     { k: 'allergies', label: 'حساسية (تنبيه مهم)', ph: 'مثال: بنسلين' },
     { k: 'conditions', label: 'أمراض مزمنة / أدوية', type: 'textarea', full: true },
     { k: 'notes', label: 'ملاحظات داخلية', type: 'textarea', full: true },
+    { k: 'newPassword', label: 'تعيين / إعادة تعيين كلمة سر حساب المريض (اختياري)', type: 'password', full: true, help: 'سيبها فاضية لو مش عايز تغيرها. لو كتبت كلمة سر جديدة والمريض عنده إيميل، هيقدر يدخل بيها على حسابه في الموقع.' },
   ];
 }
 function bPatients() {
@@ -323,7 +324,7 @@ function patientFile(id) {
   openModal('ملف المريض', `
     <div class="patient-head"><div class="avatar">${esc(p.name.trim()[0] || 'م')}</div>
       <div><b style="font-size:1.3rem;color:var(--deep)">${esc(p.name)}</b><br>
-      <span class="muted" dir="ltr">${esc(p.phone)}</span> · ${p.age || '—'} سنة · ${esc(p.gender || '')}
+      <span class="muted" dir="ltr">${esc(p.phone)}</span>${p.email ? ' · <span class="muted" dir="ltr">' + esc(p.email) + '</span>' : ''} · ${p.age || '—'} سنة · ${esc(p.gender || '')}${p.account ? ' · <span class="badge-st st-confirmed">👤 صاحب حساب</span>' : ''}
       ${p.allergies ? '<br><span style="color:#A12B2B;font-weight:900">⚠️ حساسية: ' + esc(p.allergies) + '</span>' : ''}
       ${p.conditions ? '<br>' + esc(p.conditions) : ''}</div></div>
     <h4 style="color:var(--deep);margin:14px 0 9px">خطة العلاج</h4>

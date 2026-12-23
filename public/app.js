@@ -5,10 +5,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const money = (n) => Number(n || 0).toLocaleString('ar-EG') + ' ج.م';
 const ICONS = { implant: '🦷', braces: '😬', smile: '✨', sparkle: '💎', root: '🌿', fill: '🩹', crown: '👑', clean: '🫧', kid: '🧒', surgery: '⚕️' };
 let DATA = null;
+let PATIENT = null;
+let patientToken = localStorage.getItem('patient_token') || '';
+let pendingBooking = null;
 const bk = { serviceId: '', doctorId: '', date: '', time: '' };
 
 async function api(path, opts) {
-  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const headers = { 'Content-Type': 'application/json', ...(patientToken ? { 'x-patient-token': patientToken } : {}), ...((opts && opts.headers) || {}) };
+  const r = await fetch(path, { ...opts, headers });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'حصلت مشكلة، حاول تاني');
   return j;
@@ -166,12 +170,11 @@ function bkError(msg) {
 }
 async function submitBooking(e) {
   e.preventDefault(); bkError('');
+  if (!PATIENT) { pendingBooking = { submit: true }; openAuth('register'); return; }
   if (!bk.serviceId) return bkError('اختار الخدمة الأول');
   if (!bk.doctorId) return bkError('اختار الدكتور');
   if (!bk.date || !bk.time) return bkError('اختار اليوم والموعد الفاضي');
-  const name = $('#bkName').value.trim(); const phone = $('#bkPhone').value.trim();
-  if (name.length < 3) return bkError('اكتب اسمك بالكامل');
-  if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone.replace(/[^\d]/g, ''))) return bkError('اكتب رقم موبايل مصري صحيح عشان يوصلك التأكيد على واتساب');
+  const name = PATIENT.name; const phone = PATIENT.phone;
   const btn = $('#bkSubmit'); btn.disabled = true; btn.textContent = 'بنثبت حجزك…';
   try {
     const { booking } = await api('/api/bookings', {
@@ -188,7 +191,7 @@ async function submitBooking(e) {
     $('#sucWa').href = 'https://wa.me/' + DATA.settings.whatsapp + '?text=' + encodeURIComponent('أهلًا، أنا ' + booking.patientName + ' وحجزت موعد رقم ' + booking.code + ' يوم ' + booking.dateLabel + ' الساعة ' + booking.timeLabel + '. حابب أكد الحجز.');
     openModal('successModal');
     bk.time = ''; loadSlots();
-  } catch (err) { bkError(err.message); }
+  } catch (err) { if (/سجل دخولك/.test(err.message)) { pendingBooking = { submit: true }; openAuth('login'); } else bkError(err.message); }
   btn.disabled = false; btn.textContent = 'تأكيد الحجز';
 }
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
@@ -244,15 +247,171 @@ function testiInit() {
   testiTimer = setInterval(() => testiGo(testiIdx + 1), 6000);
 }
 
+
+/* ---------- Patient account ---------- */
+function setPatient(patient, token) {
+  PATIENT = patient || null;
+  if (token !== undefined) {
+    patientToken = token || '';
+    if (patientToken) localStorage.setItem('patient_token', patientToken);
+    else localStorage.removeItem('patient_token');
+  }
+  updateAccountUI();
+}
+function updateAccountUI() {
+  const btn = $('#accountBtn');
+  if (btn) btn.textContent = PATIENT ? '👤 حجوزاتي' : '👤 دخول / حسابي';
+  const barText = $('#accountBarText'); const barBtn = $('#accountBarBtn');
+  if (barText && PATIENT) {
+    barText.textContent = '✅ الحجز هيتسجل باسم حسابك: ' + PATIENT.name + ' — ' + PATIENT.phone + (PATIENT.email ? ' — ' + PATIENT.email : '');
+    if (barBtn) barBtn.textContent = 'حجوزاتي';
+  } else if (barText) {
+    barText.textContent = '🔐 الحجز بحساب مريض عشان توصلك التأكيدات وتشوف حجوزاتك وتتابعها من حسابك.';
+    if (barBtn) barBtn.textContent = 'دخول / إنشاء حساب';
+  }
+  if (PATIENT) {
+    const n = $('#bkName'); const ph = $('#bkPhone');
+    if (n) { n.value = PATIENT.name; n.readOnly = true; }
+    if (ph) { ph.value = PATIENT.phone; ph.readOnly = true; }
+  }
+}
+function openAuth(tab) {
+  closeModals();
+  const reg = tab !== 'login';
+  $('#registerForm').classList.toggle('hidden', !reg);
+  $('#loginForm').classList.toggle('hidden', reg);
+  $('#tabRegister').classList.toggle('on', reg);
+  $('#tabLogin').classList.toggle('on', !reg);
+  $('#authTitle').textContent = reg ? 'اعمل حسابك واحجز' : 'أهلًا بيك من جديد';
+  openModal('authModal');
+}
+function authError(id, msg) {
+  const el = $(id);
+  if (!msg) { el.classList.add('hidden'); return; }
+  el.textContent = msg; el.classList.remove('hidden');
+}
+async function afterAuth(patient, token) {
+  setPatient(patient, token);
+  closeModals();
+  const pending = pendingBooking; pendingBooking = null;
+  if (pending && pending.serviceId) selectService(pending.serviceId);
+  if (pending && pending.doctorId) selectDoctor(pending.doctorId);
+  scrollToBooking();
+  if (pending && pending.submit && bk.serviceId && bk.doctorId && bk.date && bk.time) {
+    bkError('تمام يا ' + patient.name.split(' ')[0] + '، حسابك جاهز واختياراتك محفوظة — اضغط «تأكيد الحجز» لإتمام الحجز.');
+  }
+}
+async function submitRegister(e) {
+  e.preventDefault(); authError('#regError', '');
+  const name = $('#regName').value.trim(), email = $('#regEmail').value.trim(),
+    phone = $('#regPhone').value.trim(), password = $('#regPass').value;
+  if (name.length < 3) return authError('#regError', 'اكتب اسمك بالكامل');
+  if (!email) return authError('#regError', 'الإيميل إجباري عشان تعمل حساب');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return authError('#regError', 'صيغة الإيميل غير صحيحة');
+  if (!phone) return authError('#regError', 'رقم الفون إجباري عشان تعمل حساب');
+  if (password.length < 8) return authError('#regError', 'كلمة السر 8 حروف على الأقل');
+  const btn = $('#regSubmit'); btn.disabled = true; btn.textContent = 'بنعمل حسابك…';
+  try {
+    const r = await api('/api/patient/register', { method: 'POST', body: JSON.stringify({ name, email, phone, password }) });
+    await afterAuth(r.patient, r.token);
+  } catch (err) { authError('#regError', err.message); }
+  btn.disabled = false; btn.textContent = 'إنشاء الحساب ومتابعة الحجز';
+}
+async function submitLogin(e) {
+  e.preventDefault(); authError('#logError', '');
+  const email = $('#logEmail').value.trim(), password = $('#logPass').value;
+  if (!email || !password) return authError('#logError', 'اكتب الإيميل وكلمة السر');
+  const btn = $('#logSubmit'); btn.disabled = true; btn.textContent = 'بندخلك…';
+  try {
+    const r = await api('/api/patient/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    await afterAuth(r.patient, r.token);
+  } catch (err) { authError('#logError', err.message); }
+  btn.disabled = false; btn.textContent = 'تسجيل الدخول ومتابعة الحجز';
+}
+const BK_STATUS = { pending: 'في انتظار التأكيد', confirmed: 'مؤكد ✅', completed: 'تمت الزيارة', cancelled: 'ملغي', no_show: 'لم يتم الحضور' };
+async function openMyBookings() {
+  if (!PATIENT) return openAuth('login');
+  closeModals(); openModal('myBookingsModal');
+  $('#myPatientInfo').innerHTML = '<b>' + esc(PATIENT.name) + '</b><br><span dir="ltr">' + esc(PATIENT.phone) + '</span>' +
+    (PATIENT.email ? '<br><span dir="ltr">' + esc(PATIENT.email) + '</span>' : '');
+  const list = $('#myBookingsList');
+  list.innerHTML = '<p class="muted">بنحمل حجوزاتك…</p>';
+  try {
+    const r = await api('/api/patient/me');
+    setPatient(r.patient);
+    const today = new Date().toISOString().slice(0, 10);
+    const upcoming = r.bookings.filter((b) => b.date >= today && ['pending', 'confirmed'].includes(b.status));
+    const past = r.bookings.filter((b) => !upcoming.includes(b));
+    const row = (b) => `<div class="my-booking">
+      <div><b>${esc(b.serviceName)}</b> مع ${esc(b.doctorName)}<br>
+      <small>📅 ${esc(b.dateLabel)} — ${esc(b.timeLabel)} · 🧾 ${esc(b.code)}</small>
+      ${b.complaint ? '<br><small class="muted">' + esc(b.complaint) + '</small>' : ''}</div>
+      <div class="my-booking-side"><span class="status-badge st-${b.status}">${BK_STATUS[b.status] || esc(b.status)}</span>
+      ${['pending', 'confirmed'].includes(b.status) && b.date >= today ? '<button class="btn btn-ghost btn-sm" data-cancel-mine="' + b.id + '">إلغاء</button>' : ''}</div>
+    </div>`;
+    list.innerHTML =
+      '<h4>حجوزات قادمة</h4>' + (upcoming.length ? upcoming.map(row).join('') : '<p class="muted">مفيش حجوزات قادمة. احجز موعدك من تحت 👇</p>') +
+      '<h4 style="margin-top:20px">حجوزات سابقة</h4>' + (past.length ? past.map(row).join('') : '<p class="muted">لسه مفيش حجوزات سابقة.</p>');
+    $$('[data-cancel-mine]', list).forEach((btn) => btn.addEventListener('click', async () => {
+      if (!confirm('متأكد إنك عايز تلغي الحجز ده؟')) return;
+      btn.disabled = true;
+      try { await api('/api/patient/bookings/' + btn.dataset.cancelMine + '/cancel', { method: 'POST', body: '{}' }); openMyBookings(); loadSlots(); }
+      catch (err) { alert(err.message); btn.disabled = false; }
+    }));
+  } catch (err) {
+    if (/سجل دخولك/.test(err.message)) { setPatient(null, ''); openAuth('login'); }
+    else list.innerHTML = '<p class="form-error">' + esc(err.message) + '</p>';
+  }
+}
+async function initPatient() {
+  updateAccountUI();
+  if (!patientToken) return;
+  try {
+    const r = await api('/api/patient/me');
+    setPatient(r.patient);
+  } catch (e) { setPatient(null, ''); }
+}
+/* Booking gate: any booking CTA sends guests to auth first, preserving
+   the service/doctor they picked so they continue where they left off. */
+document.addEventListener('click', (e) => {
+  const svc = e.target.closest('[data-book-service]');
+  const doc = e.target.closest('[data-book-doctor]');
+  const link = e.target.closest('a[href="#booking"]');
+  if (!svc && !doc && !link) return;
+  if (PATIENT) return;
+  e.preventDefault(); e.stopPropagation();
+  pendingBooking = {
+    serviceId: svc ? svc.dataset.bookService : '',
+    doctorId: doc ? doc.dataset.bookDoctor : '',
+  };
+  openAuth('register');
+}, true);
+
 window.addEventListener('scroll', () => $('#header').classList.toggle('scrolled', scrollY > 30), { passive: true });
 $('#burger').addEventListener('click', () => $('#nav').classList.toggle('open'));
 $$('#nav a').forEach((a) => a.addEventListener('click', () => $('#nav').classList.remove('open')));
 $('#bookingForm').addEventListener('submit', submitBooking);
 $('#trackBtn').addEventListener('click', track);
-$('#waitlistBtn').addEventListener('click', () => openModal('waitlistModal'));
+$('#waitlistBtn').addEventListener('click', () => { if (!PATIENT) { pendingBooking = { waitlist: true }; openAuth('register'); } else openModal('waitlistModal'); });
+$('#accountBtn').addEventListener('click', () => PATIENT ? openMyBookings() : openAuth('login'));
+$('#accountBarBtn').addEventListener('click', () => PATIENT ? openMyBookings() : openAuth('register'));
+$('#tabRegister').addEventListener('click', () => openAuth('register'));
+$('#tabLogin').addEventListener('click', () => openAuth('login'));
+$('#goLogin').addEventListener('click', () => openAuth('login'));
+$('#goRegister').addEventListener('click', () => openAuth('register'));
+$('#registerForm').addEventListener('submit', submitRegister);
+$('#loginForm').addEventListener('submit', submitLogin);
+$('#logoutBtn').addEventListener('click', async () => {
+  try { await api('/api/patient/logout', { method: 'POST', body: '{}' }); } catch (e) {}
+  setPatient(null, ''); closeModals();
+  const n = $('#bkName'); const ph = $('#bkPhone');
+  if (n) { n.value = ''; n.readOnly = false; } if (ph) { ph.value = ''; ph.readOnly = false; }
+});
+$('#myNewBooking').addEventListener('click', () => closeModals());
 $('#wlSubmit').addEventListener('click', submitWaitlist);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
 $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
 
-api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); })
+initPatient();
+api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); })
   .catch(() => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;bottom:90px;inset-inline:16px;background:#FDECEC;color:#A12B2B;padding:14px;border-radius:14px;text-align:center;font-weight:800;z-index:99">حصلت مشكلة في تحميل البيانات، حدّث الصفحة أو كلمنا واتساب.</div>'); });
