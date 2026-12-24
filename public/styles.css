@@ -926,3 +926,63 @@ html.patient-session #accountBtn .lbl-guest{display:none}
 @media (max-width:620px){
   .nav{max-height:calc(100dvh - 88px);max-height:calc(var(--app-height,100dvh) - 88px - env(safe-area-inset-bottom));padding-bottom:calc(34px + env(safe-area-inset-bottom))}
 }
+
+/* ===== Touch press zoom for banners/cards (phone) =====
+   Cause of the old "image jumps/shifts" feel: desktop :hover rules still
+   fired on touch, but the banner-stability pass had set transition:none,
+   so the scale snapped instantly (and card hover translated the whole
+   card). On touch devices hover is fully neutralised and a press instead
+   zooms ONLY the photo, smoothly, from its centre, inside a fixed-size
+   overflow:hidden frame — container, copy and buttons never move. The
+   .is-pressing class is added/removed by pointer events in app.js (also
+   covers iOS, where :active on plain articles is unreliable); :active is
+   kept as a no-JS fallback. touch-action stays pan-x pan-y so vertical
+   page scroll and horizontal carousel swipes are never blocked. */
+.hero-banner,.banner-card,.wide-banner,.split-img,.contact-img,
+.gallery-card,.doctor-card,.service-card,.offer-card{
+  -webkit-tap-highlight-color:transparent}
+.hero-banner img,.banner-card img,.wide-banner img,.split-img img,
+.contact-img img,.gallery-card img,.doctor-card .doc-img img{
+  -webkit-user-drag:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;touch-action:pan-x pan-y;
+  transform-origin:center center}
+@media (hover:none),(pointer:coarse){
+  .hero-banner,.banner-card,.wide-banner,.split-img,.contact-img,
+  .gallery-card,.doctor-card,.service-card,.offer-card{touch-action:pan-x pan-y}
+  /* No desktop hover on touch: no card lift, no instant image snap. */
+  .service-card:hover,.doctor-card:hover,.offer-card:hover,.step:hover,
+  .btn-primary:hover,.btn-wa:hover{transform:none}
+  .banner-card:hover img,.wide-banner:hover img,.split-img:hover img,
+  .gallery-card:hover img,.doctor-card:hover .doc-img img{transform:none}
+  /* Smooth press zoom, photo only, centred — in and out. */
+  .hero-banner img,.banner-card img,.wide-banner img,.split-img img,
+  .contact-img img,.gallery-card img,.doctor-card .doc-img img{
+    transition:transform .55s cubic-bezier(.22,.75,.25,1)}
+  .hero-banner.is-pressing img,.hero-banner:active img{transform:scale(1.04)!important}
+  .banner-card.is-pressing img,.banner-card:active img,
+  .wide-banner.is-pressing img,.wide-banner:active img,
+  .split-img.is-pressing img,.split-img:active img,
+  .contact-img.is-pressing img,.contact-img:active img,
+  .gallery-card.is-pressing img,.gallery-card:active img,
+  .doctor-card.is-pressing .doc-img img,.doctor-card:active .doc-img img{
+    transform:scale(1.04)}
+  /* Image-less cards: the icon/decoration breathes, the card stays put. */
+  .service-card .service-ic{transition:transform .45s cubic-bezier(.22,.75,.25,1)}
+  .service-card.is-pressing .service-ic,.service-card:active .service-ic{transform:scale(1.07)}
+  .offer-card::after{transition:transform .45s cubic-bezier(.22,.75,.25,1);transform-origin:center}
+  .offer-card.is-pressing::after,.offer-card:active::after{transform:scale(1.12)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-banner img,.banner-card img,.wide-banner img,.split-img img,
+  .contact-img img,.gallery-card img,.doctor-card .doc-img img,
+  .service-card .service-ic,.offer-card::after{transition:none!important}
+  .hero-banner.is-pressing img,.hero-banner:active img,
+  .banner-card.is-pressing img,.banner-card:active img,
+  .wide-banner.is-pressing img,.wide-banner:active img,
+  .split-img.is-pressing img,.split-img:active img,
+  .contact-img.is-pressing img,.contact-img:active img,
+  .gallery-card.is-pressing img,.gallery-card:active img,
+  .doctor-card.is-pressing .doc-img img,.doctor-card:active .doc-img img,
+  .service-card.is-pressing .service-ic,.service-card:active .service-ic,
+  .offer-card.is-pressing::after,.offer-card:active::after{transform:none!important}
+}

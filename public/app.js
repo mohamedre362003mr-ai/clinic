@@ -605,6 +605,38 @@ $('#wlSubmit').addEventListener('click', submitWaitlist);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
 $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
 
+/* Touch press zoom: while a finger rests on a banner/card, add
+   .is-pressing so CSS zooms only the photo smoothly from its centre.
+   Removed on release/cancel, or as soon as the finger moves enough to
+   mean scroll/swipe — so vertical scrolling and carousel swipes feel
+   normal and the photo settles back instead of being dragged around.
+   Passive listeners only: clicks and scrolling are never prevented. */
+(function pressZoomInit() {
+  const SEL = '.hero-banner,.banner-card,.wide-banner,.split-img,.contact-img,' +
+    '.gallery-card,.doctor-card,.service-card,.offer-card';
+  let pressed = null; let start = null;
+  const clear = () => { if (pressed) pressed.classList.remove('is-pressing'); pressed = null; start = null; };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const el = e.target.closest(SEL);
+    if (!el) return;
+    clear();
+    pressed = el; start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    el.classList.add('is-pressing');
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (!pressed || !start || e.pointerId !== start.id) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) clear();
+  }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, (e) => {
+    if (start && e.pointerId === start.id) clear();
+  }, { passive: true }));
+  window.addEventListener('blur', clear);
+  /* No ghost image drag / long-press callout menu on banners. */
+  document.addEventListener('dragstart', (e) => { if (e.target.closest(SEL)) e.preventDefault(); });
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest(SEL)) e.preventDefault(); });
+})();
+
 revealInit(); countersInit(); carouselInit(); waFloatGuard();
 initPatient();
 api('/api/public/bootstrap').then((d) => { DATA = d; render(); loadSlots(); updateAccountUI(); hidePreloader(); })
