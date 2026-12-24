@@ -270,3 +270,18 @@ button:disabled,.btn:disabled{color:#54656C;background:#EEF2F2;opacity:1;cursor:
   .sidebar-scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(4,38,50,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s}
   body.sidebar-open .sidebar-scrim{opacity:1;pointer-events:auto}
 }
+
+/* ---------- Drawer ends above the phone browser bar (real-device fix) ----------
+   dvh alone still hid «عرض الموقع»/logout under some Android bottom bars.
+   Height now comes from visualViewport (--app-height, viewport-height.js),
+   the nav list scrolls internally, and view-site/logout sit in a pinned
+   footer with generous safe-area padding — always fully visible. */
+.sidebar{height:100vh;height:100dvh;height:var(--app-height,100dvh);max-height:var(--app-height,100dvh);overflow:hidden}
+#sideNav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding-bottom:6px}
+#sideNav::-webkit-scrollbar{width:6px}
+#sideNav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:99px}
+.side-foot{flex:none;margin-top:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+@media (max-width:960px){
+  .sidebar{top:0;bottom:auto;height:100vh;height:100svh;height:100dvh;height:var(--app-height,100dvh);max-height:var(--app-height,100dvh);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .side-foot{padding-top:14px;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}

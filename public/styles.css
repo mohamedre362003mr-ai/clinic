@@ -880,3 +880,49 @@ html.patient-session #accountBtn .lbl-guest{display:none}
 @media (max-width:620px){
   .nav{max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px - env(safe-area-inset-bottom))}
 }
+
+/* ---------- Desktop hero composition ----------
+   The banner photo has a teal wall on its right third made for the copy,
+   but the 1200px container left a dead dark margin on wide screens and the
+   text floated away from the people. On desktop only: widen the hero
+   containers so the copy sits on that wall near the right edge, lighten the
+   shade so the wall reads as part of the scene, and add a soft identity
+   glow + gold ring to fill the upper corner. Phone hero untouched. */
+@media (min-width:761px){
+  .hero-inner,.hero-stats{width:min(1340px,94%);position:relative;z-index:1}
+  .hero-copy{max-width:660px}
+  .hero-banner img{object-position:42% center}
+  .hero-shade{background:
+    radial-gradient(760px 540px at 88% 20%,rgba(227,201,143,.20),transparent 62%),
+    radial-gradient(920px 660px at 97% 80%,rgba(46,196,182,.15),transparent 60%),
+    linear-gradient(270deg,rgba(4,38,50,.60) 0%,rgba(4,38,50,.46) 30%,rgba(4,38,50,.13) 55%,rgba(4,38,50,0) 72%),
+    linear-gradient(0deg,rgba(4,38,50,.50),transparent 40%)}
+  .hero::after{content:'';position:absolute;z-index:0;top:-240px;inset-inline-start:-190px;width:560px;height:560px;border-radius:50%;border:1px solid rgba(227,201,143,.28);box-shadow:0 0 0 70px rgba(227,201,143,.045),0 0 0 150px rgba(46,196,182,.04);pointer-events:none}
+}
+@media (min-width:1500px){
+  .hero-inner,.hero-stats{width:min(1680px,94%)}
+}
+@media (min-width:761px) and (max-width:1499px){
+  .hero-shade{background:
+    radial-gradient(700px 500px at 90% 20%,rgba(227,201,143,.16),transparent 62%),
+    linear-gradient(270deg,rgba(4,38,50,.82) 0%,rgba(4,38,50,.68) 36%,rgba(4,38,50,.22) 62%,rgba(4,38,50,0) 80%),
+    linear-gradient(0deg,rgba(4,38,50,.52),transparent 42%)}
+}
+@media (min-width:761px) and (max-width:1100px){
+  .hero-copy{max-width:560px}
+  .hero-shade{background:
+    radial-gradient(620px 460px at 90% 20%,rgba(227,201,143,.16),transparent 62%),
+    linear-gradient(270deg,rgba(4,38,50,.78) 0%,rgba(4,38,50,.62) 38%,rgba(4,38,50,.20) 64%,rgba(4,38,50,0) 82%),
+    linear-gradient(0deg,rgba(4,38,50,.55),transparent 42%)}
+}
+
+/* Site phone menu: same real-device protection as the admin drawer —
+   height from visualViewport (--app-height) so the last item (booking /
+   phone / account) always ends fully above the browser bottom bar and
+   the mobile booking bar, with generous safe-area padding. */
+@media (max-width:1024px){
+  .nav{max-height:calc(100dvh - 98px);max-height:calc(var(--app-height,100dvh) - 98px - env(safe-area-inset-bottom));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+}
+@media (max-width:620px){
+  .nav{max-height:calc(100dvh - 88px);max-height:calc(var(--app-height,100dvh) - 88px - env(safe-area-inset-bottom));padding-bottom:calc(34px + env(safe-area-inset-bottom))}
+}
