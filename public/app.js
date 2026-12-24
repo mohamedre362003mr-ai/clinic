@@ -568,8 +568,21 @@ document.addEventListener('click', (e) => {
   history.replaceState(null, '', '#' + id);
 });
 window.addEventListener('scroll', () => $('#header').classList.toggle('scrolled', scrollY > 30), { passive: true });
-$('#burger').addEventListener('click', () => $('#nav').classList.toggle('open'));
-$$('#nav a').forEach((a) => a.addEventListener('click', () => $('#nav').classList.remove('open')));
+const navScrim = document.createElement('div');
+navScrim.className = 'nav-scrim'; navScrim.setAttribute('aria-hidden', 'true');
+document.body.appendChild(navScrim);
+function setNav(open) {
+  $('#nav').classList.toggle('open', open);
+  navScrim.classList.toggle('on', open);
+  $('#burger').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+$('#burger').addEventListener('click', () => setNav(!$('#nav').classList.contains('open')));
+$('#navClose').addEventListener('click', () => setNav(false));
+navScrim.addEventListener('click', () => setNav(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
+window.addEventListener('resize', () => { if (window.innerWidth > 1024) setNav(false); });
+$$('#nav a').forEach((a) => a.addEventListener('click', () => setNav(false)));
+$('#navAccountBtn').addEventListener('click', () => { setNav(false); $('#accountBtn').click(); });
 $('#bookingForm').addEventListener('submit', submitBooking);
 $('#trackBtn').addEventListener('click', track);
 $('#waitlistBtn').addEventListener('click', () => { if (!PATIENT) { pendingBooking = { waitlist: true }; openAuth('register'); } else openModal('waitlistModal'); });

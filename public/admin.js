@@ -125,7 +125,12 @@ $('#logoutBtn').addEventListener('click', async () => {
   showLogin();
   toast('تم تسجيل الخروج، نشوفك قريب 👋');
 });
-$('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+function setSidebar(open){ $('#sidebar').classList.toggle('open', open); document.body.classList.toggle('sidebar-open', open); }
+$('#burger').addEventListener('click', () => setSidebar(!$('#sidebar').classList.contains('open')));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSidebar(false); });
+window.addEventListener('resize', () => { if (window.innerWidth > 960) setSidebar(false); });
+$('#sidebarClose').addEventListener('click', () => setSidebar(false));
+$('#sidebarScrim').addEventListener('click', () => setSidebar(false));
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
@@ -133,7 +138,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.act === 'goto-integrations') render('integrations');
   else if (b.dataset.act === 'new-booking') bookingModal();
 });
-$$('#sideNav button').forEach((b) => b.addEventListener('click', () => { render(b.dataset.sec); $('#sidebar').classList.remove('open'); }));
+$$('#sideNav button').forEach((b) => b.addEventListener('click', () => { render(b.dataset.sec); setSidebar(false); }));
 $('#quickBooking').addEventListener('click', () => bookingModal());
 $('#runAutomation').addEventListener('click', async () => {
   try {

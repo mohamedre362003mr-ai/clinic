@@ -20,7 +20,7 @@ label{font-weight:800;color:var(--deep);font-size:.92rem;display:block;margin-bo
 .muted{color:var(--muted)}
 
 /* Login */
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 460px at 85% -10%,rgba(46,196,182,.35),transparent 60%),linear-gradient(160deg,#062E3D,var(--deep) 60%,#0A4A5C)}
+.login-wrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 460px at 85% -10%,rgba(46,196,182,.35),transparent 60%),linear-gradient(160deg,#062E3D,var(--deep) 60%,#0A4A5C)}
 .login-card{background:#fff;border-radius:28px;padding:42px 38px;width:min(420px,100%);text-align:center;box-shadow:0 34px 80px rgba(0,0,0,.4);display:grid;gap:14px}
 .login-card img{margin-inline:auto;border-radius:19px}
 .login-card h1{color:var(--deep);font-size:1.7rem;font-weight:900}
@@ -28,8 +28,8 @@ label{font-weight:800;color:var(--deep);font-size:.92rem;display:block;margin-bo
 .back-link{color:var(--teal);font-weight:800;text-decoration:none}
 
 /* Layout */
-.admin{display:flex;min-height:100vh}
-.sidebar{width:272px;flex:none;background:linear-gradient(180deg,#062E3D,var(--deep));color:#D9ECE9;padding:24px 18px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow:auto}
+.admin{display:flex;min-height:100vh;min-height:100dvh}
+.sidebar{width:272px;flex:none;background:linear-gradient(180deg,#062E3D,var(--deep));color:#D9ECE9;padding:24px 18px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#fff}
 .brand img{border-radius:13px}
 .brand-text{display:flex;flex-direction:column;line-height:1.2}
@@ -120,7 +120,7 @@ tr:hover td{background:#FAFDFC}
 
 /* Modal / toast */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(5,42,56,.6);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
-.modal-card{background:#fff;border-radius:25px;padding:30px;width:min(640px,100%);max-height:92vh;overflow:auto;position:relative;animation:pop .3s cubic-bezier(.2,.9,.3,1.15)}
+.modal-card{background:#fff;border-radius:25px;padding:30px;width:min(640px,100%);max-height:92vh;max-height:92dvh;overflow:auto;position:relative;animation:pop .3s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes pop{from{transform:scale(.94) translateY(14px);opacity:0}}
 .modal-card h3{color:var(--deep);font-size:1.35rem;font-weight:900;margin-bottom:20px;padding-inline-end:40px}
 .modal-x{position:absolute;top:16px;inset-inline-end:16px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff}
@@ -243,3 +243,30 @@ button:disabled,.btn:disabled{color:#54656C;background:#EEF2F2;opacity:1;cursor:
   .toast{bottom:calc(92px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:calc(100vw - 24px);font-size:.95rem}
 }
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
+
+/* ---------- Sidebar bottom must never hide under browser chrome ----------
+   100vh on phones includes the area behind the address/nav bar, and flex
+   children could shrink/clip instead of scrolling. dvh + non-shrinking
+   children + internal scroll + safe-area padding keep the last items
+   (settings / view site / logout) always reachable. */
+.sidebar>*{flex:none}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:99px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.content{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+@media (max-width:960px){
+  .sidebar{bottom:0;height:auto;max-height:100vh;max-height:100dvh;width:min(300px,86vw);padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  body.sidebar-open{overflow:hidden}
+}
+@media (max-width:760px){.content{padding-bottom:calc(32px + env(safe-area-inset-bottom))}}
+
+/* Admin drawer close + scrim (phone): last items/logout always reachable,
+   backdrop tap closes, drawer scrolls internally without moving the page. */
+.sidebar-close{display:none}
+.sidebar-scrim{display:none}
+@media (max-width:960px){
+  .sidebar-close{display:grid;place-items:center;position:fixed;top:calc(14px + env(safe-area-inset-top));inset-inline-end:14px;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:1rem;z-index:2}
+  .sidebar .brand{padding-inline-end:48px}
+  .sidebar-scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(4,38,50,.55);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.sidebar-open .sidebar-scrim{opacity:1;pointer-events:auto}
+}

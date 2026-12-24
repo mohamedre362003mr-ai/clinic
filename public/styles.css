@@ -858,3 +858,25 @@ html.patient-session #accountBtn .lbl-guest{display:none}
   .site-toast{bottom:calc(96px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:calc(100vw - 24px);font-size:.95rem}
 }
 @media (prefers-reduced-motion:reduce){.site-toast{animation:none}}
+
+/* ---------- Phone menu: fits the visible screen, scrolls internally ----------
+   No max-height meant the last links could slide under the browser bar /
+   mobile booking bar on short screens. Cap it to dvh, scroll inside, keep
+   a clear close button and safe-area padding at the bottom. */
+.nav-close{display:none}
+.nav-scrim{display:none}
+@media (max-width:1024px){
+  .nav{max-height:calc(100vh - 98px);max-height:calc(100dvh - 98px - env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:calc(16px + env(safe-area-inset-bottom));visibility:hidden;transition:transform .3s,opacity .3s,visibility .3s}
+  .nav.open{visibility:visible}
+  .nav>*{flex:none}
+  .nav-close{display:grid;place-items:center;align-self:flex-end;position:sticky;top:0;z-index:2;box-shadow:0 4px 14px rgba(7,59,76,.12);width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--mint);color:var(--deep);font-size:1rem;cursor:pointer;margin-bottom:4px}
+  .nav-extra-account{width:100%;text-align:start;background:none;border:none;border-top:1px solid var(--mint);padding:12px 16px;border-radius:12px;font:inherit;font-size:1.02rem;cursor:pointer}
+  .nav-extra-account .lbl-user{display:none}
+  html.patient-session .nav-extra-account .lbl-user{display:inline}
+  html.patient-session .nav-extra-account .lbl-guest{display:none}
+  .nav-scrim{display:block;position:fixed;inset:0;z-index:58;background:rgba(4,38,50,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s}
+  .nav-scrim.on{opacity:1;pointer-events:auto}
+}
+@media (max-width:620px){
+  .nav{max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px - env(safe-area-inset-bottom))}
+}
